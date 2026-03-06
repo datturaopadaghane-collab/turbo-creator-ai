@@ -3,18 +3,32 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert,
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
+import * as Speech from 'expo-speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+
+const getLanguageCode = (lang: string) => {
+  const codes: { [key: string]: string } = {
+    'English': 'en-US',
+    'Hindi': 'hi-IN',
+    'Hinglish': 'en-IN',
+    'Marathi': 'mr-IN',
+    'Telugu': 'te-IN',
+  };
+  return codes[lang] || 'en-US';
+};
 
 export default function ScriptGenerator() {
   const params = useLocalSearchParams();
   const platform = params.platform as string || 'Instagram';
   const language = params.language as string || 'English';
+  const contentType = params.contentType as string;
   
   const [idea, setIdea] = useState('');
   const [script, setScript] = useState('');
   const [loading, setLoading] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
 
   const generateScript = async () => {
     if (!idea.trim()) {
@@ -33,6 +47,7 @@ export default function ScriptGenerator() {
           idea: idea,
           platform: platform,
           language: language,
+          content_type: contentType,
         }),
       });
 
@@ -53,6 +68,26 @@ export default function ScriptGenerator() {
     }
   };
 
+  const speakText = async () => {
+    if (script) {
+      if (speaking) {
+        Speech.stop();
+        setSpeaking(false);
+      } else {
+        setSpeaking(true);
+        Speech.speak(script, {
+          language: getLanguageCode(language),
+          onDone: () => setSpeaking(false),
+          onStopped: () => setSpeaking(false),
+          onError: () => {
+            setSpeaking(false);
+            Alert.alert('Error', 'Text-to-speech failed');
+          },
+        });
+      }
+    }
+  };
+
   const saveContent = async () => {
     if (script) {
       try {
@@ -65,6 +100,7 @@ export default function ScriptGenerator() {
           content: script,
           platform: platform,
           language: language,
+          contentType: contentType,
           date: new Date().toISOString(),
         });
         await AsyncStorage.setItem('savedContent', JSON.stringify(items));
@@ -80,7 +116,7 @@ export default function ScriptGenerator() {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={styles.infoCard}>
           <Text style={styles.infoText}>
-            {platform} • {language}
+            {platform}{contentType ? ` • ${contentType}` : ''} • {language}
           </Text>
         </View>
 
@@ -112,6 +148,13 @@ export default function ScriptGenerator() {
             <View style={styles.resultHeader}>
               <Text style={styles.resultTitle}>Your Script</Text>
               <View style={styles.actionButtons}>
+                <TouchableOpacity style={styles.iconButton} onPress={speakText}>
+                  <Ionicons 
+                    name={speaking ? "stop-circle-outline" : "volume-high-outline"} 
+                    size={24} 
+                    color="#4ECDC4" 
+                  />
+                </TouchableOpacity>
                 <TouchableOpacity style={styles.iconButton} onPress={copyToClipboard}>
                   <Ionicons name="copy-outline" size={24} color="#4ECDC4" />
                 </TouchableOpacity>

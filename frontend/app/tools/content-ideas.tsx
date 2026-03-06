@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert,
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
+import * as Speech from 'expo-speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -11,10 +12,12 @@ export default function ContentIdeas() {
   const params = useLocalSearchParams();
   const platform = params.platform as string || 'Instagram';
   const language = params.language as string || 'English';
+  const contentType = params.contentType as string;
   
   const [topic, setTopic] = useState('');
   const [ideas, setIdeas] = useState('');
   const [loading, setLoading] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
 
   const generateIdeas = async () => {
     if (!topic.trim()) {
@@ -33,6 +36,7 @@ export default function ContentIdeas() {
           topic: topic,
           platform: platform,
           language: language,
+          content_type: contentType,
         }),
       });
 
@@ -53,6 +57,39 @@ export default function ContentIdeas() {
     }
   };
 
+  const speakText = async () => {
+    if (ideas) {
+      if (speaking) {
+        Speech.stop();
+        setSpeaking(false);
+      } else {
+        setSpeaking(true);
+        // Determine language code for TTS
+        const languageCode = getLanguageCode(language);
+        Speech.speak(ideas, {
+          language: languageCode,
+          onDone: () => setSpeaking(false),
+          onStopped: () => setSpeaking(false),
+          onError: () => {
+            setSpeaking(false);
+            Alert.alert('Error', 'Text-to-speech failed');
+          },
+        });
+      }
+    }
+  };
+
+  const getLanguageCode = (lang: string) => {
+    const codes: { [key: string]: string } = {
+      'English': 'en-US',
+      'Hindi': 'hi-IN',
+      'Hinglish': 'en-IN',
+      'Marathi': 'mr-IN',
+      'Telugu': 'te-IN',
+    };
+    return codes[lang] || 'en-US';
+  };
+
   const saveContent = async () => {
     if (ideas) {
       try {
@@ -65,6 +102,7 @@ export default function ContentIdeas() {
           content: ideas,
           platform: platform,
           language: language,
+          contentType: contentType,
           date: new Date().toISOString(),
         });
         await AsyncStorage.setItem('savedContent', JSON.stringify(items));
@@ -80,7 +118,7 @@ export default function ContentIdeas() {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={styles.infoCard}>
           <Text style={styles.infoText}>
-            {platform} • {language}
+            {platform}{contentType ? ` • ${contentType}` : ''} • {language}
           </Text>
         </View>
 
@@ -112,6 +150,13 @@ export default function ContentIdeas() {
             <View style={styles.resultHeader}>
               <Text style={styles.resultTitle}>Your Content Ideas</Text>
               <View style={styles.actionButtons}>
+                <TouchableOpacity style={styles.iconButton} onPress={speakText}>
+                  <Ionicons 
+                    name={speaking ? "stop-circle-outline" : "volume-high-outline"} 
+                    size={24} 
+                    color="#4ECDC4" 
+                  />
+                </TouchableOpacity>
                 <TouchableOpacity style={styles.iconButton} onPress={copyToClipboard}>
                   <Ionicons name="copy-outline" size={24} color="#4ECDC4" />
                 </TouchableOpacity>

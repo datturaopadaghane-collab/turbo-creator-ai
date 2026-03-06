@@ -5,7 +5,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 
 const PLATFORMS = ['Instagram', 'YouTube', 'Facebook', 'TikTok'];
-const LANGUAGES = ['English', 'Hindi', 'Hinglish'];
+const LANGUAGES = ['English', 'Hindi', 'Hinglish', 'Marathi', 'Telugu'];
+const CONTENT_TYPES = ['Shorts', 'Long Video'];
 
 const TOOLS = [
   { id: 1, name: 'Content Ideas', icon: 'bulb', route: '/tools/content-ideas', color: '#FF6B6B' },
@@ -21,6 +22,7 @@ export default function Index() {
   const router = useRouter();
   const [selectedPlatform, setSelectedPlatform] = useState('Instagram');
   const [selectedLanguage, setSelectedLanguage] = useState('English');
+  const [selectedContentType, setSelectedContentType] = useState('Shorts');
 
   useEffect(() => {
     loadPreferences();
@@ -30,8 +32,10 @@ export default function Index() {
     try {
       const platform = await AsyncStorage.getItem('selectedPlatform');
       const language = await AsyncStorage.getItem('selectedLanguage');
+      const contentType = await AsyncStorage.getItem('selectedContentType');
       if (platform) setSelectedPlatform(platform);
       if (language) setSelectedLanguage(language);
+      if (contentType) setSelectedContentType(contentType);
     } catch (error) {
       console.log('Error loading preferences:', error);
     }
@@ -55,10 +59,23 @@ export default function Index() {
     }
   };
 
+  const handleContentTypeChange = async (contentType: string) => {
+    setSelectedContentType(contentType);
+    try {
+      await AsyncStorage.setItem('selectedContentType', contentType);
+    } catch (error) {
+      console.log('Error saving content type:', error);
+    }
+  };
+
   const navigateToTool = (route: string) => {
     router.push({
       pathname: route,
-      params: { platform: selectedPlatform, language: selectedLanguage }
+      params: { 
+        platform: selectedPlatform, 
+        language: selectedLanguage,
+        contentType: selectedPlatform === 'YouTube' ? selectedContentType : undefined
+      }
     });
   };
 
@@ -123,6 +140,34 @@ export default function Index() {
             ))}
           </ScrollView>
         </View>
+
+        {/* YouTube Content Type Selector - Only show when YouTube is selected */}
+        {selectedPlatform === 'YouTube' && (
+          <View style={styles.selectorContainer}>
+            <Text style={styles.selectorLabel}>Content Type</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
+              {CONTENT_TYPES.map((contentType) => (
+                <TouchableOpacity
+                  key={contentType}
+                  style={[
+                    styles.chip,
+                    selectedContentType === contentType && styles.chipSelectedYT,
+                  ]}
+                  onPress={() => handleContentTypeChange(contentType)}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      selectedContentType === contentType && styles.chipTextSelected,
+                    ]}
+                  >
+                    {contentType}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         {/* Tools Grid */}
         <View style={styles.gridContainer}>
@@ -198,6 +243,10 @@ const styles = StyleSheet.create({
   chipSelected: {
     backgroundColor: '#4ECDC4',
     borderColor: '#4ECDC4',
+  },
+  chipSelectedYT: {
+    backgroundColor: '#FF6B6B',
+    borderColor: '#FF6B6B',
   },
   chipText: {
     color: '#888',
