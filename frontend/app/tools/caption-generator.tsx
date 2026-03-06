@@ -3,18 +3,32 @@ import { View, Text, StyleSheet, TextInput, TouchableOpacity, ScrollView, Alert,
 import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
+import * as Speech from 'expo-speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+
+const getLanguageCode = (lang: string) => {
+  const codes: { [key: string]: string } = {
+    'English': 'en-US',
+    'Hindi': 'hi-IN',
+    'Hinglish': 'en-IN',
+    'Marathi': 'mr-IN',
+    'Telugu': 'te-IN',
+  };
+  return codes[lang] || 'en-US';
+};
 
 export default function CaptionGenerator() {
   const params = useLocalSearchParams();
   const platform = params.platform as string || 'Instagram';
   const language = params.language as string || 'English';
+  const contentType = params.contentType as string;
   
   const [topic, setTopic] = useState('');
   const [caption, setCaption] = useState('');
   const [loading, setLoading] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
 
   const generateCaption = async () => {
     if (!topic.trim()) {
@@ -33,11 +47,15 @@ export default function CaptionGenerator() {
           topic: topic,
           platform: platform,
           language: language,
+          content_type: contentType,
         }),
       });
 
       const data = await response.json();
       setCaption(data.caption);
+      
+      // Auto-save to history
+      await saveToHistory(data.caption);
     } catch (error) {
       Alert.alert('Error', 'Failed to generate caption. Please try again.');
       console.error(error);
@@ -46,10 +64,52 @@ export default function CaptionGenerator() {
     }
   };
 
+  const saveToHistory = async (content: string) => {
+    try {
+      const history = await AsyncStorage.getItem('contentHistory');
+      const items = history ? JSON.parse(history) : [];
+      items.unshift({
+        id: Date.now().toString(),
+        type: 'Caption + Hashtags',
+        topic: topic,
+        content: content,
+        platform: platform,
+        language: language,
+        contentType: contentType,
+        date: new Date().toISOString(),
+      });
+      // Keep last 50 items
+      if (items.length > 50) items.pop();
+      await AsyncStorage.setItem('contentHistory', JSON.stringify(items));
+    } catch (error) {
+      console.log('Failed to save to history:', error);
+    }
+  };
+
   const copyToClipboard = async () => {
     if (caption) {
       await Clipboard.setStringAsync(caption);
       Alert.alert('Copied!', 'Caption copied to clipboard');
+    }
+  };
+
+  const speakText = async () => {
+    if (caption) {
+      if (speaking) {
+        Speech.stop();
+        setSpeaking(false);
+      } else {
+        setSpeaking(true);
+        Speech.speak(caption, {
+          language: getLanguageCode(language),
+          onDone: () => setSpeaking(false),
+          onStopped: () => setSpeaking(false),
+          onError: () => {
+            setSpeaking(false);
+            Alert.alert('Error', 'Text-to-speech failed');
+          },
+        });
+      }
     }
   };
 
@@ -65,6 +125,7 @@ export default function CaptionGenerator() {
           content: caption,
           platform: platform,
           language: language,
+          contentType: contentType,
           date: new Date().toISOString(),
         });
         await AsyncStorage.setItem('savedContent', JSON.stringify(items));
@@ -80,7 +141,7 @@ export default function CaptionGenerator() {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={styles.infoCard}>
           <Text style={styles.infoText}>
-            {platform} • {language}
+            {platform}{contentType ? ` • ${contentType}` : ''} • {language}
           </Text>
         </View>
 
@@ -112,6 +173,13 @@ export default function CaptionGenerator() {
             <View style={styles.resultHeader}>
               <Text style={styles.resultTitle}>Your Caption</Text>
               <View style={styles.actionButtons}>
+                <TouchableOpacity style={styles.iconButton} onPress={speakText}>
+                  <Ionicons 
+                    name={speaking ? "stop-circle-outline" : "volume-high-outline"} 
+                    size={24} 
+                    color="#95E1D3" 
+                  />
+                </TouchableOpacity>
                 <TouchableOpacity style={styles.iconButton} onPress={copyToClipboard}>
                   <Ionicons name="copy-outline" size={24} color="#95E1D3" />
                 </TouchableOpacity>

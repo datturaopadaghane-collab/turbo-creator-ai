@@ -85,8 +85,16 @@ export default function Index() {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.title}>Turbo Creator AI</Text>
-          <Text style={styles.subtitle}>Your AI Content Assistant</Text>
+          <View>
+            <Text style={styles.title}>Turbo Creator AI</Text>
+            <Text style={styles.subtitle}>Your AI Content Assistant</Text>
+          </View>
+          <TouchableOpacity 
+            style={styles.historyButton}
+            onPress={() => router.push('/history')}
+          >
+            <Ionicons name="time-outline" size={28} color="#4ECDC4" />
+          </TouchableOpacity>
         </View>
 
         {/* Platform Selector */}
@@ -207,6 +215,12 @@ const styles = StyleSheet.create({
     paddingTop: 60,
     paddingHorizontal: 24,
     paddingBottom: 24,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  historyButton: {
+    padding: 8,
   },
   title: {
     fontSize: 32,

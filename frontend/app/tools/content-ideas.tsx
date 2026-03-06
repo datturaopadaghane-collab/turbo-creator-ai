@@ -42,11 +42,36 @@ export default function ContentIdeas() {
 
       const data = await response.json();
       setIdeas(data.ideas);
+      
+      // Auto-save to history
+      await saveToHistory(data.ideas);
     } catch (error) {
       Alert.alert('Error', 'Failed to generate ideas. Please try again.');
       console.error(error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const saveToHistory = async (content: string) => {
+    try {
+      const history = await AsyncStorage.getItem('contentHistory');
+      const items = history ? JSON.parse(history) : [];
+      items.unshift({
+        id: Date.now().toString(),
+        type: 'Content Ideas',
+        topic: topic,
+        content: content,
+        platform: platform,
+        language: language,
+        contentType: contentType,
+        date: new Date().toISOString(),
+      });
+      // Keep last 50 items
+      if (items.length > 50) items.pop();
+      await AsyncStorage.setItem('contentHistory', JSON.stringify(items));
+    } catch (error) {
+      console.log('Failed to save to history:', error);
     }
   };
 
