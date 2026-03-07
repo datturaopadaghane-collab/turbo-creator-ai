@@ -71,6 +71,13 @@ class PlannerRequest(BaseModel):
     language: str
     content_type: Optional[str] = None
 
+class MediaAnalysisRequest(BaseModel):
+    image_data: str  # base64 encoded image
+    platform: str
+    language: str
+    content_type: Optional[str] = None
+    analysis_type: str  # "ideas", "script", "caption"
+
 
 # Helper function to call OpenAI
 async def generate_content(prompt: str) -> str:
@@ -123,12 +130,76 @@ async def generate_ideas(request: ContentRequest):
     # Language script instruction
     language_instruction = get_language_instruction(request.language)
     
-    prompt = f"""Generate 10 creative content ideas for {request.platform}{content_context} about "{request.topic}".
+    # Platform-specific prompt formatting
+    platform_prompts = {
+        "Instagram": f"""Generate 10 creative Instagram Reels ideas about "{request.topic}".
+        
+{language_instruction}
+
+For each idea, provide:
+• Hook: A 3-5 second attention-grabber
+• Scene Concept: Brief reel scene description
+• Description: What makes this engaging
+
+Format each idea as:
+[Number]. 
+🎣 Hook: [hook text]
+🎬 Scene: [scene description]
+📝 Description: [why it works]
+
+Focus ONLY on Reels. No carousels or static posts.""",
+
+        "YouTube": f"""Generate 10 creative YouTube{content_context} ideas about "{request.topic}".
+        
+{language_instruction}
+
+{"Format for Shorts:" if request.content_type == "Shorts" else "Format for Long Videos:"}
+{"[Number]. Hook + Quick Concept (under 60 seconds)" if request.content_type == "Shorts" else "[Number]. Title | Hook | Structure (intro/main points/conclusion)"}
+
+Make them engaging and optimized for YouTube{content_context}.""",
+
+        "TikTok": f"""Generate 10 viral TikTok ideas about "{request.topic}".
+        
+{language_instruction}
+
+For each idea, provide:
+• Hook: Opening line that stops the scroll
+• Concept: Quick video idea
+• Trend: How to make it viral
+
+Format: [Number]. Hook → Concept → Trend tip""",
+
+        "Facebook": f"""Generate 10 Facebook content ideas about "{request.topic}".
+        
+{language_instruction}
+
+Mix of:
+• Short video ideas
+• Engaging post concepts
+• Question posts for engagement
+
+Format: [Number]. [Content type] - [Idea] - [Why it works]""",
+
+        "Twitter": f"""Generate 10 Twitter/X content ideas about "{request.topic}".
+        
+{language_instruction}
+
+Include:
+• Funny tweet concepts
+• Thread ideas (with structure)
+• Engagement questions
+• Hot take tweets
+
+Format: [Number]. [Type] - [Content idea] - [Engagement hook]"""
+    }
+    
+    # Use platform-specific prompt or default
+    prompt = platform_prompts.get(request.platform, f"""Generate 10 creative content ideas for {request.platform}{content_context} about "{request.topic}".
     
     {language_instruction}
     
     Return ONLY a numbered list (1-10) of content ideas. Each idea should be one line, specific and actionable for {request.platform}{content_context}.
-    {language_instruction}"""
+    {language_instruction}""")
     
     response = await generate_content(prompt)
     return {"ideas": response, "platform": request.platform, "language": request.language, "content_type": request.content_type}
@@ -351,6 +422,97 @@ async def content_planner(request: PlannerRequest):
     
     response = await generate_content(prompt)
     return {"plan": response, "platform": request.platform, "niche": request.niche, "language": request.language, "content_type": request.content_type}
+
+
+@api_router.post("/analyze-media")
+async def analyze_media(request: MediaAnalysisRequest):
+    """Analyze uploaded image/video and generate content based on it"""
+    try:
+        from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
+        
+        # Language script instruction
+        language_instruction = get_language_instruction(request.language)
+        
+        # Content type context
+        content_context = ""
+        if request.platform == "YouTube" and request.content_type:
+            if request.content_type == "Shorts":
+                content_context = " (YouTube Shorts)"
+            elif request.content_type == "Long Video":
+                content_context = " (Long-form YouTube video)"
+        
+        # Different prompts based on analysis type
+        analysis_prompts = {
+            "ideas": f"""Analyze this image/video and generate 10 creative content ideas for {request.platform}{content_context}.
+            
+{language_instruction}
+
+Based on what you see in the image:
+- Understand the context, subject, mood, and setting
+- Generate relevant content ideas that match this visual style
+- Make ideas specific to {request.platform}
+
+{"For Instagram Reels, include: Hook, Scene Concept, Description" if request.platform == "Instagram" else ""}
+{"For YouTube Shorts, include: Hook + Quick Concept" if request.platform == "YouTube" and request.content_type == "Shorts" else ""}
+{"For YouTube Long Videos, include: Title + Hook + Structure" if request.platform == "YouTube" and request.content_type == "Long Video" else ""}
+
+{language_instruction}""",
+            
+            "script": f"""Analyze this image/video and create a video script for {request.platform}{content_context}.
+            
+{language_instruction}
+
+Based on the visual content, create a script with:
+🎣 HOOK: [Attention-grabbing opening]
+🎬 SCENE 1: [First main point]
+🎬 SCENE 2: [Second main point]
+🎬 SCENE 3: [Conclusion]
+
+Make it match the style and mood of the image/video.
+{language_instruction}""",
+            
+            "caption": f"""Analyze this image/video and create an engaging caption with hashtags for {request.platform}{content_context}.
+            
+{language_instruction}
+
+Based on what you see:
+CAPTION:
+[2-3 sentence engaging caption that describes or relates to the image/video]
+
+HASHTAGS:
+[10-15 relevant hashtags]
+
+{language_instruction}"""
+        }
+        
+        prompt = analysis_prompts.get(request.analysis_type, analysis_prompts["ideas"])
+        
+        # Use Vision model for image analysis
+        chat = LlmChat(
+            api_key=EMERGENT_LLM_KEY,
+            session_id=str(uuid.uuid4()),
+            system_message="You are a creative social media content assistant with vision capabilities. Analyze images/videos and generate platform-specific content."
+        ).with_model("openai", "gpt-5.1")
+        
+        # Create message with image
+        user_message = UserMessage(
+            text=prompt,
+            images=[ImageContent(url=request.image_data)]  # base64 data URL
+        )
+        
+        response = await chat.send_message(user_message)
+        
+        return {
+            "content": response,
+            "platform": request.platform,
+            "language": request.language,
+            "content_type": request.content_type,
+            "analysis_type": request.analysis_type
+        }
+        
+    except Exception as e:
+        logger.error(f"Media analysis error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Media analysis failed: {str(e)}")
 
 
 # Include the router in the main app
