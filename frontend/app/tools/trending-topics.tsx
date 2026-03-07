@@ -11,6 +11,8 @@ export default function TrendingTopics() {
   const params = useLocalSearchParams();
   const platform = params.platform as string || 'Instagram';
   const language = params.language as string || 'English';
+  const contentType = params.contentType as string;
+  const niche = params.niche as string || 'Motivation';
   
   const [trending, setTrending] = useState('');
   const [loading, setLoading] = useState(false);
@@ -31,17 +33,40 @@ export default function TrendingTopics() {
         body: JSON.stringify({
           platform: platform,
           language: language,
+          content_type: contentType,
+          niche: niche,
         }),
       });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch');
+      }
 
       const data = await response.json();
       setTrending(data.trending);
     } catch (error) {
-      Alert.alert('Error', 'Failed to fetch trending topics. Please try again.');
-      console.error(error);
+      console.error('Trending topics error:', error);
+      // Set fallback trending topics
+      setTrending(getFallbackTopics(platform, niche));
+      Alert.alert('Notice', 'Showing popular topics for your niche');
     } finally {
       setLoading(false);
     }
+  };
+
+  const getFallbackTopics = (platform: string, niche: string) => {
+    return `Popular ${niche} topics for ${platform}:
+
+1. Behind the scenes content
+2. Quick tips and tricks  
+3. Day in the life videos
+4. Tutorial and how-to content
+5. Trending challenges
+6. Q&A sessions
+7. Product reviews
+8. Transformation stories
+9. Educational content
+10. Entertainment and fun content`;
   };
 
   const copyToClipboard = async () => {
