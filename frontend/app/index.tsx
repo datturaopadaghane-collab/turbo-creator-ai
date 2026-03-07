@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 const PLATFORMS = ['Instagram', 'YouTube', 'Facebook', 'TikTok'];
 const LANGUAGES = ['English', 'Hindi', 'Hinglish', 'Marathi', 'Telugu'];
 const CONTENT_TYPES = ['Shorts', 'Long Video'];
+const NICHES = ['Comedy', 'Gaming', 'Motivation', 'Education', 'Vlog', 'Technology', 'Lifestyle', 'Fitness', 'Food', 'Travel'];
 
 const TOOLS = [
   { id: 1, name: 'Content Ideas', icon: 'bulb', route: '/tools/content-ideas', color: '#FF6B6B' },
@@ -23,6 +24,7 @@ export default function Index() {
   const [selectedPlatform, setSelectedPlatform] = useState('Instagram');
   const [selectedLanguage, setSelectedLanguage] = useState('English');
   const [selectedContentType, setSelectedContentType] = useState('Shorts');
+  const [selectedNiche, setSelectedNiche] = useState('Motivation');
 
   useEffect(() => {
     loadPreferences();
@@ -33,9 +35,11 @@ export default function Index() {
       const platform = await AsyncStorage.getItem('selectedPlatform');
       const language = await AsyncStorage.getItem('selectedLanguage');
       const contentType = await AsyncStorage.getItem('selectedContentType');
+      const niche = await AsyncStorage.getItem('selectedNiche');
       if (platform) setSelectedPlatform(platform);
       if (language) setSelectedLanguage(language);
       if (contentType) setSelectedContentType(contentType);
+      if (niche) setSelectedNiche(niche);
     } catch (error) {
       console.log('Error loading preferences:', error);
     }
@@ -68,13 +72,23 @@ export default function Index() {
     }
   };
 
+  const handleNicheChange = async (niche: string) => {
+    setSelectedNiche(niche);
+    try {
+      await AsyncStorage.setItem('selectedNiche', niche);
+    } catch (error) {
+      console.log('Error saving niche:', error);
+    }
+  };
+
   const navigateToTool = (route: string) => {
     router.push({
       pathname: route,
       params: { 
         platform: selectedPlatform, 
         language: selectedLanguage,
-        contentType: selectedPlatform === 'YouTube' ? selectedContentType : undefined
+        contentType: selectedPlatform === 'YouTube' ? selectedContentType : undefined,
+        niche: selectedNiche
       }
     });
   };
