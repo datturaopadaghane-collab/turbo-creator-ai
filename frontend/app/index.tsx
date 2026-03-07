@@ -25,10 +25,44 @@ export default function Index() {
   const [selectedLanguage, setSelectedLanguage] = useState('English');
   const [selectedContentType, setSelectedContentType] = useState('Shorts');
   const [selectedNiche, setSelectedNiche] = useState('Motivation');
+  const [hasSession, setHasSession] = useState(false);
+  const [lastToolPath, setLastToolPath] = useState('');
 
   useEffect(() => {
     loadPreferences();
+    checkForSession();
   }, []);
+
+  const checkForSession = async () => {
+    try {
+      const session = await AsyncStorage.getItem('lastSession');
+      if (session) {
+        const sessionData = JSON.parse(session);
+        const lastVisit = new Date(sessionData.timestamp);
+        const now = new Date();
+        const hoursSinceLastVisit = (now.getTime() - lastVisit.getTime()) / (1000 * 60 * 60);
+        
+        // If last visit was within 24 hours, offer to resume
+        if (hoursSinceLastVisit < 24 && sessionData.lastTool) {
+          setHasSession(true);
+          setLastToolPath(sessionData.lastTool);
+        }
+      }
+    } catch (error) {
+      console.log('Error checking session:', error);
+    }
+  };
+
+  const resumeSession = async () => {
+    if (lastToolPath) {
+      router.push(lastToolPath);
+    }
+  };
+
+  const clearSession = async () => {
+    await AsyncStorage.removeItem('lastSession');
+    setHasSession(false);
+  };
 
   const loadPreferences = async () => {
     try {
@@ -81,7 +115,22 @@ export default function Index() {
     }
   };
 
-  const navigateToTool = (route: string) => {
+  const navigateToTool = async (route: string) => {
+    // Save session before navigating
+    try {
+      const sessionData = {
+        lastTool: route,
+        lastPlatform: selectedPlatform,
+        lastLanguage: selectedLanguage,
+        lastContentType: selectedPlatform === 'YouTube' ? selectedContentType : undefined,
+        lastNiche: selectedNiche,
+        timestamp: new Date().toISOString(),
+      };
+      await AsyncStorage.setItem('lastSession', JSON.stringify(sessionData));
+    } catch (error) {
+      console.log('Error saving session:', error);
+    }
+    
     router.push({
       pathname: route,
       params: { 
@@ -188,6 +237,25 @@ export default function Index() {
             ))}
           </ScrollView>
         </View>
+
+        {/* Resume Session Card */}
+        {hasSession && (
+          <View style={styles.resumeCard}>
+            <View style={styles.resumeHeader}>
+              <Ionicons name="time" size={24} color="#00C2C7" />
+              <Text style={styles.resumeTitle}>Resume Last Session</Text>
+            </View>
+            <Text style={styles.resumeSubtitle}>Continue where you left off</Text>
+            <View style={styles.resumeButtons}>
+              <TouchableOpacity style={styles.resumeButton} onPress={resumeSession}>
+                <Text style={styles.resumeButtonText}>Resume</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.clearButton} onPress={clearSession}>
+                <Text style={styles.clearButtonText}>Start Fresh</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
 
         {/* YouTube Content Type Selector - Only show when YouTube is selected */}
         {selectedPlatform === 'YouTube' && (
@@ -354,5 +422,60 @@ const styles = StyleSheet.create({
   },
   bottomPadding: {
     height: 40,
+  },
+  resumeCard: {
+    margin: 16,
+    marginTop: 8,
+    padding: 20,
+    backgroundColor: '#1A1A1A',
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: '#00C2C7',
+  },
+  resumeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+    gap: 12,
+  },
+  resumeTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  resumeSubtitle: {
+    fontSize: 14,
+    color: '#A0A0A0',
+    marginBottom: 16,
+  },
+  resumeButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  resumeButton: {
+    flex: 1,
+    backgroundColor: '#00C2C7',
+    borderRadius: 12,
+    padding: 14,
+    alignItems: 'center',
+  },
+  resumeButtonText: {
+    color: '#0F0F0F',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  clearButton: {
+    flex: 1,
+    backgroundColor: '#1A1A1A',
+    borderRadius: 12,
+    padding: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
+  },
+  clearButtonText: {
+    color: '#A0A0A0',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
