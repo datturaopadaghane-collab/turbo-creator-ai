@@ -10,13 +10,13 @@ const CONTENT_TYPES = ['Shorts', 'Long Video'];
 const NICHES = ['Comedy', 'Gaming', 'Motivation', 'Education', 'Vlog', 'Technology', 'Lifestyle', 'Fitness', 'Food', 'Travel'];
 
 const TOOLS = [
-  { id: 1, name: 'Content Ideas', icon: 'bulb', route: '/tools/content-ideas' },
-  { id: 2, name: 'Script Generator', icon: 'document-text', route: '/tools/script-generator' },
-  { id: 3, name: 'Caption + Hashtags', icon: 'pricetag', route: '/tools/caption-generator' },
-  { id: 4, name: 'Thumbnail Ideas', icon: 'image', route: '/tools/thumbnail-generator' },
-  { id: 5, name: 'Viral Hooks', icon: 'fish', route: '/tools/hook-generator' },
-  { id: 6, name: 'Trending Topics', icon: 'trending-up', route: '/tools/trending-topics' },
-  { id: 7, name: 'Content Planner', icon: 'calendar', route: '/tools/content-planner' },
+  { id: 1, name: 'Content Ideas', icon: 'bulb', route: '/tools/content-ideas', color: '#00C2C7' }, // Teal
+  { id: 2, name: 'Script Generator', icon: 'document-text', route: '/tools/script-generator', color: '#3B82F6' }, // Blue
+  { id: 3, name: 'Caption + Hashtags', icon: 'pricetag', route: '/tools/caption-generator', color: '#A855F7' }, // Purple
+  { id: 4, name: 'Thumbnail Ideas', icon: 'image', route: '/tools/thumbnail-generator', color: '#FCD34D' }, // Yellow
+  { id: 5, name: 'Viral Hooks', icon: 'fish', route: '/tools/hook-generator', color: '#EF4444' }, // Red
+  { id: 6, name: 'Trending Topics', icon: 'trending-up', route: '/tools/trending-topics', color: '#8B5CF6' }, // Violet
+  { id: 7, name: 'Content Planner', icon: 'calendar', route: '/tools/content-planner', color: '#10B981' }, // Green
 ];
 
 export default function Index() {
@@ -296,8 +296,8 @@ export default function Index() {
                 onPress={() => navigateToTool(tool.route)}
                 activeOpacity={0.7}
               >
-                <View style={styles.iconContainer}>
-                  <Ionicons name={tool.icon as any} size={32} color="#3B82F6" />
+                <View style={[styles.iconContainer, { borderColor: tool.color }]}>
+                  <Ionicons name={tool.icon as any} size={32} color={tool.color} />
                 </View>
                 <Text style={styles.toolName}>{tool.name}</Text>
               </TouchableOpacity>
