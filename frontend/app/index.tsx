@@ -10,13 +10,13 @@ const CONTENT_TYPES = ['Shorts', 'Long Video'];
 const NICHES = ['Comedy', 'Gaming', 'Motivation', 'Education', 'Vlog', 'Technology', 'Lifestyle', 'Fitness', 'Food', 'Travel'];
 
 const TOOLS = [
-  { id: 1, name: 'Content Ideas', icon: 'bulb', route: '/tools/content-ideas', color: '#FF6B6B' },
-  { id: 2, name: 'Script Generator', icon: 'document-text', route: '/tools/script-generator', color: '#4ECDC4' },
-  { id: 3, name: 'Caption + Hashtags', icon: 'pricetag', route: '/tools/caption-generator', color: '#95E1D3' },
-  { id: 4, name: 'Thumbnail Ideas', icon: 'image', route: '/tools/thumbnail-generator', color: '#FFD93D' },
-  { id: 5, name: 'Viral Hooks', icon: 'fish', route: '/tools/hook-generator', color: '#F38181' },
-  { id: 6, name: 'Trending Topics', icon: 'trending-up', route: '/tools/trending-topics', color: '#AA96DA' },
-  { id: 7, name: 'Content Planner', icon: 'calendar', route: '/tools/content-planner', color: '#6BCB77' },
+  { id: 1, name: 'Content Ideas', icon: 'bulb', route: '/tools/content-ideas' },
+  { id: 2, name: 'Script Generator', icon: 'document-text', route: '/tools/script-generator' },
+  { id: 3, name: 'Caption + Hashtags', icon: 'pricetag', route: '/tools/caption-generator' },
+  { id: 4, name: 'Thumbnail Ideas', icon: 'image', route: '/tools/thumbnail-generator' },
+  { id: 5, name: 'Viral Hooks', icon: 'fish', route: '/tools/hook-generator' },
+  { id: 6, name: 'Trending Topics', icon: 'trending-up', route: '/tools/trending-topics' },
+  { id: 7, name: 'Content Planner', icon: 'calendar', route: '/tools/content-planner' },
 ];
 
 export default function Index() {
@@ -107,7 +107,7 @@ export default function Index() {
             style={styles.historyButton}
             onPress={() => router.push('/history')}
           >
-            <Ionicons name="time-outline" size={28} color="#4ECDC4" />
+            <Ionicons name="time-outline" size={28} color="#3B82F6" />
           </TouchableOpacity>
         </View>
 
@@ -198,12 +198,12 @@ export default function Index() {
             {TOOLS.map((tool) => (
               <TouchableOpacity
                 key={tool.id}
-                style={[styles.toolCard, { borderColor: tool.color }]}
+                style={styles.toolCard}
                 onPress={() => navigateToTool(tool.route)}
                 activeOpacity={0.7}
               >
-                <View style={[styles.iconContainer, { backgroundColor: tool.color }]}>
-                  <Ionicons name={tool.icon as any} size={32} color="#fff" />
+                <View style={styles.iconContainer}>
+                  <Ionicons name={tool.icon as any} size={32} color="#3B82F6" />
                 </View>
                 <Text style={styles.toolName}>{tool.name}</Text>
               </TouchableOpacity>
@@ -220,7 +220,7 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#0F0F0F',
   },
   scrollView: {
     flex: 1,
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 16,
-    color: '#888',
+    color: '#A0A0A0',
   },
   selectorContainer: {
     paddingHorizontal: 24,
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   },
   selectorLabel: {
     fontSize: 14,
-    color: '#aaa',
+    color: '#A0A0A0',
     marginBottom: 12,
     fontWeight: '600',
   },
@@ -263,26 +263,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#1A1A1A',
     marginRight: 12,
     borderWidth: 1,
-    borderColor: '#2a2a2a',
+    borderColor: '#2A2A2A',
   },
   chipSelected: {
-    backgroundColor: '#4ECDC4',
-    borderColor: '#4ECDC4',
+    backgroundColor: '#00C2C7',
+    borderColor: '#00C2C7',
   },
   chipSelectedYT: {
-    backgroundColor: '#FF6B6B',
-    borderColor: '#FF6B6B',
+    backgroundColor: '#3B82F6',
+    borderColor: '#3B82F6',
   },
   chipText: {
-    color: '#888',
+    color: '#A0A0A0',
     fontSize: 14,
     fontWeight: '600',
   },
   chipTextSelected: {
-    color: '#0a0a0a',
+    color: '#0F0F0F',
   },
   gridContainer: {
     paddingHorizontal: 24,
@@ -301,17 +301,21 @@ const styles = StyleSheet.create({
   },
   toolCard: {
     width: '48%',
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#1A1A1A',
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
     alignItems: 'center',
-    borderWidth: 2,
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
   },
   iconContainer: {
     width: 64,
     height: 64,
     borderRadius: 32,
+    backgroundColor: '#0F0F0F',
+    borderWidth: 2,
+    borderColor: '#3B82F6',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
