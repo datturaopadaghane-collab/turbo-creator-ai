@@ -122,6 +122,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ COMPREHENSIVE RE-TEST PASSED: Tested 5 platform variations (Instagram/YouTube Shorts/YouTube Long/TikTok/Facebook) with different languages and content types. All generated quality content with proper platform-specific formatting. Instagram properly includes Hook/Scene structure. Content lengths: 2138-13433 chars. All working perfectly."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE FINAL TEST PASSED: Test 1 (Instagram/Fitness niche) passed with proper Hook + Scene + Description format (4834 chars). Test 9 (Hindi language) passed with proper Devanagari script (5111 chars). Test 10 (TikTok Comedy) passed with platform-specific format (3767 chars). All niche parameters properly integrated."
   
   - task: "Script Generator API"
     implemented: true
@@ -137,6 +140,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PASSED: API returns 200 status, proper JSON structure. Generated structured script (4786 chars) with required HOOK, SCENE 1, SCENE 2, SCENE 3 format. Content quality excellent and platform-appropriate."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE FINAL TEST PASSED: Test 2 (YouTube Shorts/Fitness niche) passed with proper HOOK and SCENE 1-3 structure (1148 chars). Niche parameter properly integrated with fitness-focused content."
   
   - task: "Caption + Hashtags Generator API"
     implemented: true
@@ -152,6 +158,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PASSED: API returns 200 status, correct response structure. Generated caption with CAPTION section and relevant hashtags. Content appropriate for platform and includes required elements."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE FINAL TEST PASSED: Test 3 (Instagram/Lifestyle niche) passed with proper CAPTION section and 10+ hashtags (493 chars). Niche parameter properly integrated with lifestyle-focused content."
   
   - task: "Thumbnail Idea Generator API"
     implemented: true
@@ -167,6 +176,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PASSED: API returns 200 status, proper structure with 'thumbnail' field. Generated content includes THUMBNAIL TEXT and THUMBNAIL CONCEPT sections as specified. Quality and format correct."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE FINAL TEST PASSED: Test 4 (YouTube Long Video/Fitness niche) passed with proper THUMBNAIL TEXT and THUMBNAIL CONCEPT sections (2047 chars). Niche parameter properly integrated with fitness-focused content."
   
   - task: "Viral Hooks Generator API"
     implemented: true
@@ -182,6 +194,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PASSED: API returns 200 status, correct JSON structure. Generated numbered list of 10 viral hooks with platform-specific content. Response length and format appropriate."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE FINAL TEST PASSED: Test 5 (TikTok/Comedy niche) passed with numbered list of comedy-focused hooks (1179 chars). Niche parameter properly integrated after endpoint update."
   
   - task: "Trending Topics API"
     implemented: true
@@ -197,6 +212,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PASSED: API returns 200 status, proper response structure. Generated numbered list of 10 trending topics with platform-specific relevance. Content length and quality excellent."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE FINAL TEST PASSED: Test 6 (YouTube Shorts/Gaming niche) passed with numbered list of gaming-focused trending topics (1497 chars). Niche parameter properly integrated."
   
   - task: "Content Planner API"
     implemented: true
@@ -215,6 +233,24 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ COMPREHENSIVE RE-TEST PASSED: Tested Instagram/Fitness planner. Generated 1605 char strategic weekly plan with all 7 days properly formatted. Response time 110s total for all tests. Working perfectly."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE FINAL TEST PASSED: Test 7 (Instagram/Technology niche) passed with all 7 days present and tech-focused content (1326 chars). Niche parameter working properly."
+
+  - task: "Trending Hashtags API"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "NEW ENDPOINT: Implemented POST /api/trending-hashtags endpoint. Generates 20 trending hashtags based on topic, platform, and niche."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE FINAL TEST PASSED: Test 8 (NEW Trending Hashtags Endpoint) passed with 15+ relevant hashtags for fitness niche (310 chars). New endpoint working perfectly with niche integration."
 
   - task: "Media Analysis API"
     implemented: true
@@ -347,3 +383,5 @@ agent_communication:
     message: "BACKEND TESTING COMPLETE: All 7 API endpoints are working perfectly! ✅ All tests passed (8/8). OpenAI GPT-5.1 integration successful - generating high-quality, platform-specific content with proper structure. All endpoints return 200 status with correct JSON structure. Content quality verified for ideas (1781 chars), scripts (4786 chars with HOOK/SCENE format), captions with hashtags, thumbnails with TEXT/CONCEPT, numbered hooks lists, trending topics, and weekly planners. Backend ready for production!"
   - agent: "testing"
     message: "COMPREHENSIVE RE-TESTING COMPLETE: Performed extensive testing as per review request. ✅ 12/13 tests passed successfully! Tested all endpoints with multiple platform variations (Instagram, YouTube Shorts/Long, TikTok, Facebook), different languages (English, Hindi), content types, and niches. All 7 core APIs working perfectly with proper response structure, content quality (426-13433 chars), and platform-specific formatting. ❌ Media Analysis endpoint has library integration issue (ImageContent parameter error) requiring fix. Response times reasonable (110s total). Backend core functionality excellent!"
+  - agent: "testing"
+    message: "✅ COMPREHENSIVE FINAL TESTING COMPLETE: ALL 10 SPECIFIED TESTS PASSED! Enhanced all endpoints with niche parameter support. Successfully verified: (1) Content Ideas with Fitness niche - Instagram Reels format ✅ (2) Script Generator with Fitness niche - YouTube Shorts with HOOK+SCENES ✅ (3) Caption with Lifestyle niche - 10+ hashtags ✅ (4) Thumbnail Ideas with Fitness niche ✅ (5) Viral Hooks with Comedy niche ✅ (6) Trending Topics with Gaming niche ✅ (7) Content Planner with Technology niche ✅ (8) NEW Trending Hashtags endpoint ✅ (9) Multi-language Hindi with Devanagari script ✅ (10) Platform-specific TikTok format ✅. All endpoints return 200 status, content relevant to niches, proper platform formats, multi-language support working, NO 500 errors. Backend fully production-ready with enhanced niche targeting!"

@@ -163,6 +163,32 @@ export default function Index() {
           </ScrollView>
         </View>
 
+        {/* Niche Selector */}
+        <View style={styles.selectorContainer}>
+          <Text style={styles.selectorLabel}>Content Niche</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
+            {NICHES.map((niche) => (
+              <TouchableOpacity
+                key={niche}
+                style={[
+                  styles.chip,
+                  selectedNiche === niche && styles.chipSelected,
+                ]}
+                onPress={() => handleNicheChange(niche)}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    selectedNiche === niche && styles.chipTextSelected,
+                  ]}
+                >
+                  {niche}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+
         {/* YouTube Content Type Selector - Only show when YouTube is selected */}
         {selectedPlatform === 'YouTube' && (
           <View style={styles.selectorContainer}>

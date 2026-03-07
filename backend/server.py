@@ -36,34 +36,40 @@ class ContentRequest(BaseModel):
     platform: str
     language: str
     content_type: Optional[str] = None  # For YouTube: "Shorts" or "Long Video"
+    niche: Optional[str] = None
 
 class ScriptRequest(BaseModel):
     idea: str
     platform: str
     language: str
     content_type: Optional[str] = None
+    niche: Optional[str] = None
 
 class CaptionRequest(BaseModel):
     topic: str
     platform: str
     language: str
     content_type: Optional[str] = None
+    niche: Optional[str] = None
 
 class ThumbnailRequest(BaseModel):
     video_title: str
     platform: str
     language: str
     content_type: Optional[str] = None
+    niche: Optional[str] = None
 
 class HooksRequest(BaseModel):
     platform: str
     language: str
     content_type: Optional[str] = None
+    niche: Optional[str] = None
 
 class TrendingRequest(BaseModel):
     platform: str
     language: str
     content_type: Optional[str] = None
+    niche: Optional[str] = None
 
 class PlannerRequest(BaseModel):
     platform: str
@@ -77,6 +83,12 @@ class MediaAnalysisRequest(BaseModel):
     language: str
     content_type: Optional[str] = None
     analysis_type: str  # "ideas", "script", "caption"
+
+class HashtagRequest(BaseModel):
+    topic: str
+    platform: str
+    language: str
+    niche: Optional[str] = None
 
 
 # Helper function to call OpenAI
@@ -127,19 +139,22 @@ async def generate_ideas(request: ContentRequest):
         elif request.content_type == "Long Video":
             content_context = " (Long-form YouTube video - detailed and comprehensive)"
     
+    # Niche context
+    niche_context = f" in the {request.niche} niche" if request.niche else ""
+    
     # Language script instruction
     language_instruction = get_language_instruction(request.language)
     
     # Platform-specific prompt formatting
     platform_prompts = {
-        "Instagram": f"""Generate 10 creative Instagram Reels ideas about "{request.topic}".
+        "Instagram": f"""Generate 10 creative Instagram Reels ideas about "{request.topic}"{niche_context}.
         
 {language_instruction}
 
 For each idea, provide:
 • Hook: A 3-5 second attention-grabber
 • Scene Concept: Brief reel scene description
-• Description: What makes this engaging
+• Description: What makes this engaging{f" for {request.niche} audience" if request.niche else ""}
 
 Format each idea as:
 [Number]. 
@@ -147,29 +162,29 @@ Format each idea as:
 🎬 Scene: [scene description]
 📝 Description: [why it works]
 
-Focus ONLY on Reels. No carousels or static posts.""",
+Focus ONLY on Reels. No carousels or static posts.{f" Make content relevant to {request.niche} niche." if request.niche else ""}""",
 
-        "YouTube": f"""Generate 10 creative YouTube{content_context} ideas about "{request.topic}".
+        "YouTube": f"""Generate 10 creative YouTube{content_context} ideas about "{request.topic}"{niche_context}.
         
 {language_instruction}
 
 {"Format for Shorts:" if request.content_type == "Shorts" else "Format for Long Videos:"}
 {"[Number]. Hook + Quick Concept (under 60 seconds)" if request.content_type == "Shorts" else "[Number]. Title | Hook | Structure (intro/main points/conclusion)"}
 
-Make them engaging and optimized for YouTube{content_context}.""",
+Make them engaging and optimized for YouTube{content_context}.{f" Focus on {request.niche} content." if request.niche else ""}""",
 
-        "TikTok": f"""Generate 10 viral TikTok ideas about "{request.topic}".
+        "TikTok": f"""Generate 10 viral TikTok ideas about "{request.topic}"{niche_context}.
         
 {language_instruction}
 
 For each idea, provide:
 • Hook: Opening line that stops the scroll
 • Concept: Quick video idea
-• Trend: How to make it viral
+• Trend: How to make it viral{f" in the {request.niche} space" if request.niche else ""}
 
 Format: [Number]. Hook → Concept → Trend tip""",
 
-        "Facebook": f"""Generate 10 Facebook content ideas about "{request.topic}".
+        "Facebook": f"""Generate 10 Facebook content ideas about "{request.topic}"{niche_context}.
         
 {language_instruction}
 
@@ -178,9 +193,9 @@ Mix of:
 • Engaging post concepts
 • Question posts for engagement
 
-Format: [Number]. [Content type] - [Idea] - [Why it works]""",
+Format: [Number]. [Content type] - [Idea] - [Why it works{f" for {request.niche}" if request.niche else ""}]""",
 
-        "Twitter": f"""Generate 10 Twitter/X content ideas about "{request.topic}".
+        "Twitter": f"""Generate 10 Twitter/X content ideas about "{request.topic}"{niche_context}.
         
 {language_instruction}
 
@@ -190,16 +205,16 @@ Include:
 • Engagement questions
 • Hot take tweets
 
-Format: [Number]. [Type] - [Content idea] - [Engagement hook]"""
+Format: [Number]. [Type] - [Content idea] - [Engagement hook{f" for {request.niche} audience" if request.niche else ""}]"""
     }
     
     # Use platform-specific prompt or default
-    prompt = platform_prompts.get(request.platform, f"""Generate 10 creative content ideas for {request.platform}{content_context} about "{request.topic}".
+    prompt = platform_prompts.get(request.platform, f"""Generate 10 creative content ideas for {request.platform}{content_context} about "{request.topic}"{niche_context}.
     
     {language_instruction}
     
     Return ONLY a numbered list (1-10) of content ideas. Each idea should be one line, specific and actionable for {request.platform}{content_context}.
-    {language_instruction}""")
+    {f"Focus on {request.niche} niche content." if request.niche else ""} {language_instruction}""")
     
     response = await generate_content(prompt)
     return {"ideas": response, "platform": request.platform, "language": request.language, "content_type": request.content_type}
@@ -217,17 +232,20 @@ async def generate_script(request: ScriptRequest):
         elif request.content_type == "Long Video":
             content_context = " (Long-form YouTube video - 5-15 minutes, detailed and comprehensive)"
     
+    # Niche context
+    niche_context = f" in the {request.niche} niche" if request.niche else ""
+    
     # Language script instruction
     language_instruction = get_language_instruction(request.language)
     
-    prompt = f"""Create a video script for {request.platform}{content_context} about: "{request.idea}"
+    prompt = f"""Create a video script for {request.platform}{content_context} about: "{request.idea}"{niche_context}
     
     {language_instruction}
     
     Format the script exactly as follows:
     
     🎣 HOOK:
-    [Write an attention-grabbing opening hook - 5-10 seconds]
+    [Write an attention-grabbing opening hook - 5-10 seconds{f" relevant to {request.niche}" if request.niche else ""}]
     
     🎬 SCENE 1:
     [First main point or scene]
@@ -238,7 +256,7 @@ async def generate_script(request: ScriptRequest):
     🎬 SCENE 3:
     [Third main point or conclusion]
     
-    Make it engaging and platform-appropriate for {request.platform}{content_context}. {language_instruction}"""
+    Make it engaging and platform-appropriate for {request.platform}{content_context}.{f" Focus on {request.niche} content." if request.niche else ""} {language_instruction}"""
     
     response = await generate_content(prompt)
     return {"script": response, "platform": request.platform, "language": request.language, "content_type": request.content_type}
@@ -256,16 +274,19 @@ async def generate_caption(request: CaptionRequest):
         elif request.content_type == "Long Video":
             content_context = " (Long-form YouTube video)"
     
+    # Niche context
+    niche_context = f" in the {request.niche} niche" if request.niche else ""
+    
     # Language script instruction
     language_instruction = get_language_instruction(request.language)
     
-    prompt = f"""Create an engaging {request.platform}{content_context} caption about "{request.topic}".
+    prompt = f"""Create an engaging {request.platform}{content_context} caption about "{request.topic}"{niche_context}.
     
     {language_instruction}
     
     Include:
-    1. A captivating caption (2-3 sentences)
-    2. 10-15 relevant hashtags
+    1. A captivating caption (2-3 sentences{f" relevant to {request.niche}" if request.niche else ""})
+    2. 10-15 relevant hashtags{f" for {request.niche} niche" if request.niche else ""}
     
     Format:
     CAPTION:
@@ -274,7 +295,7 @@ async def generate_caption(request: CaptionRequest):
     HASHTAGS:
     #hashtag1 #hashtag2 #hashtag3 ...
     
-    Make it suitable for {request.platform}{content_context}. {language_instruction}"""
+    Make it suitable for {request.platform}{content_context}.{f" Focus on {request.niche} audience." if request.niche else ""} {language_instruction}"""
     
     response = await generate_content(prompt)
     return {"caption": response, "platform": request.platform, "language": request.language, "content_type": request.content_type}
@@ -292,15 +313,18 @@ async def generate_thumbnail(request: ThumbnailRequest):
         elif request.content_type == "Long Video":
             content_context = " (Long-form YouTube video - horizontal format)"
     
+    # Niche context
+    niche_context = f" in the {request.niche} niche" if request.niche else ""
+    
     # Language script instruction
     language_instruction = get_language_instruction(request.language)
     
-    prompt = f"""Create a thumbnail concept for this {request.platform}{content_context} video: "{request.video_title}"
+    prompt = f"""Create a thumbnail concept for this {request.platform}{content_context} video: "{request.video_title}"{niche_context}
     
     {language_instruction}
     
     Provide:
-    1. THUMBNAIL TEXT: 3-5 bold words that grab attention
+    1. THUMBNAIL TEXT: 3-5 bold words that grab attention{f" for {request.niche} audience" if request.niche else ""}
     2. THUMBNAIL CONCEPT: Visual description (background, colors, facial expression, text placement)
     
     Format exactly as:
@@ -311,7 +335,7 @@ async def generate_thumbnail(request: ThumbnailRequest):
     🎨 THUMBNAIL CONCEPT:
     [Detailed visual description including colors, composition, and elements]
     
-    Make it click-worthy for {request.platform}{content_context}. {language_instruction}"""
+    Make it click-worthy for {request.platform}{content_context}.{f" Focus on {request.niche} visual style." if request.niche else ""} {language_instruction}"""
     
     response = await generate_content(prompt)
     return {"thumbnail": response, "platform": request.platform, "language": request.language, "content_type": request.content_type}
@@ -329,17 +353,20 @@ async def generate_hooks(request: HooksRequest):
         elif request.content_type == "Long Video":
             content_context = " (Long-form YouTube video - intriguing hooks)"
     
+    # Niche context
+    niche_context = f" in the {request.niche} niche" if request.niche else ""
+    
     # Language script instruction
     language_instruction = get_language_instruction(request.language)
     
-    prompt = f"""Generate 10 viral video hooks for {request.platform}{content_context}.
+    prompt = f"""Generate 10 viral video hooks for {request.platform}{content_context}{niche_context}.
     
     {language_instruction}
     
-    These should be attention-grabbing opening lines that make people stop scrolling.
+    These should be attention-grabbing opening lines that make people stop scrolling.{f" Focus on {request.niche} content - make them funny, entertaining, and comedy-focused." if request.niche and 'comedy' in request.niche.lower() else ""}
     
     Return ONLY a numbered list (1-10) of hooks. Each hook should be one powerful sentence.
-    Make them suitable for {request.platform}{content_context}. {language_instruction}"""
+    Make them suitable for {request.platform}{content_context}{niche_context}. {language_instruction}"""
     
     response = await generate_content(prompt)
     return {"hooks": response, "platform": request.platform, "language": request.language, "content_type": request.content_type}
@@ -357,16 +384,19 @@ async def trending_topics(request: TrendingRequest):
         elif request.content_type == "Long Video":
             content_context = " (Long-form YouTube videos - trending detailed content)"
     
+    # Niche context
+    niche_context = f" in the {request.niche} niche" if request.niche else ""
+    
     # Language script instruction
     language_instruction = get_language_instruction(request.language)
     
-    prompt = f"""List 10 trending content topics for {request.platform}{content_context} in 2025.
+    prompt = f"""List 10 trending content topics for {request.platform}{content_context}{niche_context} in 2025.
     
     {language_instruction}
     
     Include topics that are:
     - Currently popular and engaging
-    - Suitable for content creators
+    - Suitable for content creators{f" in the {request.niche} space" if request.niche else ""}
     - Platform-specific for {request.platform}{content_context}
     
     Return ONLY a numbered list (1-10) of trending topics. Each topic should be specific and actionable.
@@ -513,6 +543,36 @@ HASHTAGS:
     except Exception as e:
         logger.error(f"Media analysis error: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Media analysis failed: {str(e)}")
+
+
+@api_router.post("/trending-hashtags")
+async def trending_hashtags(request: HashtagRequest):
+    """Generate trending hashtags based on topic, platform, and niche"""
+    
+    # Language script instruction
+    language_instruction = get_language_instruction(request.language)
+    
+    # Niche context
+    niche_context = f" in the {request.niche} niche" if request.niche else ""
+    
+    prompt = f"""Generate 20 trending and relevant hashtags for {request.platform}{niche_context} about "{request.topic}".
+    
+    {language_instruction}
+    
+    Include a mix of:
+    - Popular trending hashtags (high reach)
+    - Niche-specific hashtags (targeted audience)
+    - Branded/unique hashtags
+    - Mix of high, medium, and low competition tags
+    
+    Return ONLY the hashtags in a clean list format:
+    #hashtag1 #hashtag2 #hashtag3 ...
+    
+    Make them highly relevant to {request.platform} and optimized for discoverability.
+    {language_instruction}"""
+    
+    response = await generate_content(prompt)
+    return {"hashtags": response, "platform": request.platform, "topic": request.topic, "language": request.language}
 
 
 # Include the router in the main app
