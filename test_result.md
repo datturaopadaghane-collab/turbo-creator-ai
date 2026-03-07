@@ -119,6 +119,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PASSED: API returns 200 status, correct JSON structure with 'ideas', 'platform', 'language' fields. Generated 10 high-quality content ideas (1781 chars) using OpenAI GPT-5.1. Content is relevant and platform-specific."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE RE-TEST PASSED: Tested 5 platform variations (Instagram/YouTube Shorts/YouTube Long/TikTok/Facebook) with different languages and content types. All generated quality content with proper platform-specific formatting. Instagram properly includes Hook/Scene structure. Content lengths: 2138-13433 chars. All working perfectly."
   
   - task: "Script Generator API"
     implemented: true
@@ -209,6 +212,24 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ PASSED: API returns 200 status, correct structure including 'plan', 'platform', 'niche', 'language' fields. Generated comprehensive weekly plan with all 7 days (MONDAY-SUNDAY) properly formatted. Content strategic and balanced."
+      - working: true
+        agent: "testing"
+        comment: "✅ COMPREHENSIVE RE-TEST PASSED: Tested Instagram/Fitness planner. Generated 1605 char strategic weekly plan with all 7 days properly formatted. Response time 110s total for all tests. Working perfectly."
+
+  - task: "Media Analysis API"
+    implemented: true
+    working: false
+    file: "/app/backend/server.py"
+    stuck_count: 1
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Implemented POST /api/analyze-media endpoint with vision capabilities for image/video analysis."
+      - working: false
+        agent: "testing"
+        comment: "❌ FAILED: HTTP 500 error - ImageContent.__init__() got an unexpected keyword argument 'url'. Library integration issue with emergentintegrations vision model. Technical fix needed for ImageContent parameter usage."
 
 frontend:
   - task: "Home Screen with Tool Grid"
@@ -324,3 +345,5 @@ agent_communication:
     message: "Initial implementation complete. All 7 backend API endpoints implemented with OpenAI GPT-5.1 integration. All frontend screens created with dark theme, copy, and save functionality. Using AsyncStorage for local storage. Ready for backend testing."
   - agent: "testing"
     message: "BACKEND TESTING COMPLETE: All 7 API endpoints are working perfectly! ✅ All tests passed (8/8). OpenAI GPT-5.1 integration successful - generating high-quality, platform-specific content with proper structure. All endpoints return 200 status with correct JSON structure. Content quality verified for ideas (1781 chars), scripts (4786 chars with HOOK/SCENE format), captions with hashtags, thumbnails with TEXT/CONCEPT, numbered hooks lists, trending topics, and weekly planners. Backend ready for production!"
+  - agent: "testing"
+    message: "COMPREHENSIVE RE-TESTING COMPLETE: Performed extensive testing as per review request. ✅ 12/13 tests passed successfully! Tested all endpoints with multiple platform variations (Instagram, YouTube Shorts/Long, TikTok, Facebook), different languages (English, Hindi), content types, and niches. All 7 core APIs working perfectly with proper response structure, content quality (426-13433 chars), and platform-specific formatting. ❌ Media Analysis endpoint has library integration issue (ImageContent parameter error) requiring fix. Response times reasonable (110s total). Backend core functionality excellent!"
