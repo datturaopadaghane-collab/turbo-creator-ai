@@ -494,10 +494,10 @@ HASHTAGS:
             system_message="You are a creative social media content assistant with vision capabilities. Analyze images/videos and generate platform-specific content."
         ).with_model("openai", "gpt-5.1")
         
-        # Create message with image
+        # Create message with image - use 'data' parameter instead of 'url'
         user_message = UserMessage(
             text=prompt,
-            images=[ImageContent(url=request.image_data)]  # base64 data URL
+            images=[ImageContent(data=request.image_data)]  # Changed from url to data
         )
         
         response = await chat.send_message(user_message)
