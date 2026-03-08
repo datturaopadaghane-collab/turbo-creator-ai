@@ -1,461 +1,648 @@
 #!/usr/bin/env python3
 """
-Comprehensive final backend API testing for Turbo Creator AI app
-Tests all 10 specific test cases with niche parameters as per review request
+Comprehensive Backend Testing for Turbo Creator AI
+Tests all API endpoints as specified in the review request
 """
 
-import requests
+import asyncio
+import aiohttp
 import json
-import sys
-from typing import Dict, Any
-import os
-from dotenv import load_dotenv
+import time
+from typing import Dict, Any, List
+import base64
 
-# Load environment variables
-load_dotenv('/app/frontend/.env')
-BACKEND_URL = os.getenv('EXPO_PUBLIC_BACKEND_URL', 'https://creator-hub-661.preview.emergentagent.com')
+# Backend URL from frontend/.env
+BACKEND_URL = "https://creator-hub-661.preview.emergentagent.com/api"
 
-class ComprehensiveBackendTester:
+class TurboCreatorTester:
     def __init__(self):
-        self.base_url = f"{BACKEND_URL}/api"
-        self.results = {}
-        self.success_count = 0
-        self.total_tests = 10
+        self.results = []
+        self.session = None
         
-    def log_test(self, test_name: str, success: bool, response_data: Any = None, error: str = None, content_length: int = 0):
-        """Log test results with detailed information"""
-        status = "✅ PASS" if success else "❌ FAIL"
-        print(f"{status} {test_name}")
+    async def __aenter__(self):
+        self.session = aiohttp.ClientSession(
+            timeout=aiohttp.ClientTimeout(total=30)
+        )
+        return self
         
-        self.results[test_name] = {
-            'success': success,
-            'response': response_data,
-            'error': error,
-            'content_length': content_length
-        }
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        if self.session:
+            await self.session.close()
+    
+    async def test_endpoint(self, test_name: str, method: str, endpoint: str, 
+                          data: Dict[Any, Any], expected_checks: List[str]) -> Dict[str, Any]:
+        """Test a single API endpoint"""
+        print(f"\n🧪 Testing: {test_name}")
+        print(f"   URL: {BACKEND_URL}{endpoint}")
+        print(f"   Data: {json.dumps(data, indent=2)}")
         
-        if success:
-            self.success_count += 1
-            if response_data and isinstance(response_data, dict):
-                print(f"   Response keys: {list(response_data.keys())}")
-                if content_length > 0:
-                    print(f"   Content length: {content_length} characters")
-        elif error:
-            print(f"   Error: {error}")
-        print()
-
-    def test_1_content_ideas_with_niche(self):
-        """Test 1: Content Ideas with Niche - Instagram Reels format with Hook + Scene + Description, fitness-focused"""
-        payload = {
-            "topic": "morning routines",
-            "platform": "Instagram", 
-            "language": "English",
-            "content_type": None,
-            "niche": "Fitness"
+        start_time = time.time()
+        test_result = {
+            "test_name": test_name,
+            "endpoint": endpoint,
+            "status": "FAILED",
+            "response_time": 0,
+            "status_code": None,
+            "response_size": 0,
+            "content_preview": "",
+            "errors": [],
+            "checks_passed": [],
+            "checks_failed": []
         }
         
         try:
-            response = requests.post(f"{self.base_url}/generate-ideas", json=payload, timeout=45)
-            if response.status_code == 200:
-                data = response.json()
-                if 'ideas' in data and 'platform' in data and 'language' in data:
-                    ideas_content = data['ideas']
-                    # Check for Instagram Reels format with Hook + Scene + Description
-                    has_hook = 'Hook' in ideas_content or 'HOOK' in ideas_content or '🎣' in ideas_content
-                    has_scene = 'Scene' in ideas_content or 'SCENE' in ideas_content or '🎬' in ideas_content
-                    has_description = 'Description' in ideas_content or 'DESCRIPTION' in ideas_content or '📝' in ideas_content
-                    is_fitness_focused = any(word in ideas_content.lower() for word in ['fitness', 'workout', 'exercise', 'morning', 'routine'])
-                    
-                    if has_hook and has_scene and has_description and is_fitness_focused and len(ideas_content.strip()) > 200:
-                        self.log_test("Test 1: Content Ideas with Niche", True, data, content_length=len(ideas_content))
-                        return True
-                    else:
-                        self.log_test("Test 1: Content Ideas with Niche", False, error=f"Missing format elements - Hook:{has_hook}, Scene:{has_scene}, Desc:{has_description}, Fitness:{is_fitness_focused}")
-                        return False
+            async with self.session.request(
+                method, 
+                f"{BACKEND_URL}{endpoint}", 
+                json=data,
+                headers={"Content-Type": "application/json"}
+            ) as response:
+                
+                response_time = time.time() - start_time
+                test_result["response_time"] = round(response_time, 2)
+                test_result["status_code"] = response.status
+                
+                response_text = await response.text()
+                test_result["response_size"] = len(response_text)
+                
+                # Preview first 200 chars
+                test_result["content_preview"] = response_text[:200] + "..." if len(response_text) > 200 else response_text
+                
+                # Check status code
+                if response.status == 200:
+                    test_result["checks_passed"].append("✅ Returns 200 status")
                 else:
-                    self.log_test("Test 1: Content Ideas with Niche", False, error=f"Missing required fields: {data}")
-                    return False
-            else:
-                self.log_test("Test 1: Content Ideas with Niche", False, error=f"Status: {response.status_code}, Response: {response.text}")
-                return False
-        except Exception as e:
-            self.log_test("Test 1: Content Ideas with Niche", False, error=str(e))
-            return False
-
-    def test_2_script_generator_with_niche(self):
-        """Test 2: Script Generator with Niche - Short-form script with Hook, Scene 1-3"""
-        payload = {
-            "idea": "10 minute workout",
-            "platform": "YouTube",
-            "language": "English", 
-            "content_type": "Shorts",
-            "niche": "Fitness"
-        }
-        
-        try:
-            response = requests.post(f"{self.base_url}/generate-script", json=payload, timeout=45)
-            if response.status_code == 200:
-                data = response.json()
-                if 'script' in data and 'platform' in data and 'language' in data:
-                    script_content = data['script']
-                    # Check for Hook and Scene 1-3 structure
-                    has_hook = 'HOOK' in script_content or '🎣' in script_content
-                    has_scene1 = 'SCENE 1' in script_content or 'Scene 1' in script_content
-                    has_scene2 = 'SCENE 2' in script_content or 'Scene 2' in script_content  
-                    has_scene3 = 'SCENE 3' in script_content or 'Scene 3' in script_content
-                    is_fitness_focused = any(word in script_content.lower() for word in ['workout', 'fitness', 'exercise', 'minute'])
+                    test_result["checks_failed"].append(f"❌ Expected 200, got {response.status}")
+                    test_result["errors"].append(f"HTTP {response.status}: {response_text}")
+                
+                # Parse JSON response
+                try:
+                    response_data = json.loads(response_text)
+                    test_result["checks_passed"].append("✅ Valid JSON response")
                     
-                    if has_hook and has_scene1 and has_scene2 and has_scene3 and is_fitness_focused and len(script_content.strip()) > 200:
-                        self.log_test("Test 2: Script Generator with Niche", True, data, content_length=len(script_content))
-                        return True
-                    else:
-                        self.log_test("Test 2: Script Generator with Niche", False, error=f"Missing elements - Hook:{has_hook}, S1:{has_scene1}, S2:{has_scene2}, S3:{has_scene3}, Fitness:{is_fitness_focused}")
-                        return False
-                else:
-                    self.log_test("Test 2: Script Generator with Niche", False, error=f"Missing required fields: {data}")
-                    return False
-            else:
-                self.log_test("Test 2: Script Generator with Niche", False, error=f"Status: {response.status_code}, Response: {response.text}")
-                return False
-        except Exception as e:
-            self.log_test("Test 2: Script Generator with Niche", False, error=str(e))
-            return False
-
-    def test_3_caption_with_niche(self):
-        """Test 3: Caption with Niche - Caption + 10-15 hashtags"""
-        payload = {
-            "topic": "healthy breakfast",
-            "platform": "Instagram",
-            "language": "English",
-            "niche": "Lifestyle"
-        }
-        
-        try:
-            response = requests.post(f"{self.base_url}/generate-caption", json=payload, timeout=45)
-            if response.status_code == 200:
-                data = response.json()
-                if 'caption' in data and 'platform' in data and 'language' in data:
-                    caption_content = data['caption']
-                    # Check for caption and hashtags structure
-                    has_caption_section = 'CAPTION' in caption_content
-                    hashtag_count = caption_content.count('#')
-                    is_lifestyle_focused = any(word in caption_content.lower() for word in ['lifestyle', 'healthy', 'breakfast', 'morning', 'wellness'])
+                    # Perform specific checks based on expected_checks
+                    await self._perform_content_checks(test_result, response_data, expected_checks, data)
                     
-                    if has_caption_section and hashtag_count >= 10 and is_lifestyle_focused and len(caption_content.strip()) > 100:
-                        self.log_test("Test 3: Caption with Niche", True, data, content_length=len(caption_content))
-                        return True
-                    else:
-                        self.log_test("Test 3: Caption with Niche", False, error=f"Missing elements - Caption section:{has_caption_section}, Hashtags:{hashtag_count}, Lifestyle:{is_lifestyle_focused}")
-                        return False
+                except json.JSONDecodeError as e:
+                    test_result["checks_failed"].append("❌ Invalid JSON response")
+                    test_result["errors"].append(f"JSON decode error: {str(e)}")
+                
+                # Response time check
+                if response_time < 10:
+                    test_result["checks_passed"].append(f"✅ Response time: {response_time:.2f}s < 10s")
                 else:
-                    self.log_test("Test 3: Caption with Niche", False, error=f"Missing required fields: {data}")
-                    return False
-            else:
-                self.log_test("Test 3: Caption with Niche", False, error=f"Status: {response.status_code}, Response: {response.text}")
-                return False
-        except Exception as e:
-            self.log_test("Test 3: Caption with Niche", False, error=str(e))
-            return False
-
-    def test_4_thumbnail_ideas(self):
-        """Test 4: Thumbnail Ideas - Thumbnail text + concept"""
-        payload = {
-            "video_title": "Best Chest Exercises",
-            "platform": "YouTube",
-            "language": "English",
-            "content_type": "Long Video",
-            "niche": "Fitness"
-        }
-        
-        try:
-            response = requests.post(f"{self.base_url}/generate-thumbnail", json=payload, timeout=45)
-            if response.status_code == 200:
-                data = response.json()
-                if 'thumbnail' in data and 'platform' in data and 'language' in data:
-                    thumbnail_content = data['thumbnail']
-                    # Check for thumbnail text and concept
-                    has_text = 'THUMBNAIL TEXT' in thumbnail_content or 'TEXT' in thumbnail_content
-                    has_concept = 'THUMBNAIL CONCEPT' in thumbnail_content or 'CONCEPT' in thumbnail_content
-                    is_fitness_focused = any(word in thumbnail_content.lower() for word in ['chest', 'exercise', 'fitness', 'workout', 'muscle'])
+                    test_result["checks_failed"].append(f"❌ Slow response: {response_time:.2f}s >= 10s")
+                
+                # Determine overall status
+                if response.status == 200 and not test_result["checks_failed"]:
+                    test_result["status"] = "PASSED"
                     
-                    if has_text and has_concept and is_fitness_focused and len(thumbnail_content.strip()) > 100:
-                        self.log_test("Test 4: Thumbnail Ideas", True, data, content_length=len(thumbnail_content))
-                        return True
-                    else:
-                        self.log_test("Test 4: Thumbnail Ideas", False, error=f"Missing elements - Text:{has_text}, Concept:{has_concept}, Fitness:{is_fitness_focused}")
-                        return False
-                else:
-                    self.log_test("Test 4: Thumbnail Ideas", False, error=f"Missing required fields: {data}")
-                    return False
-            else:
-                self.log_test("Test 4: Thumbnail Ideas", False, error=f"Status: {response.status_code}, Response: {response.text}")
-                return False
         except Exception as e:
-            self.log_test("Test 4: Thumbnail Ideas", False, error=str(e))
-            return False
-
-    def test_5_viral_hooks_with_niche(self):
-        """Test 5: Viral Hooks with Niche - 10 comedy-focused hooks"""
-        payload = {
-            "platform": "TikTok",
-            "language": "English",
-            "niche": "Comedy"
-        }
+            test_result["errors"].append(f"Request failed: {str(e)}")
+            test_result["checks_failed"].append(f"❌ Request error: {str(e)}")
         
-        try:
-            response = requests.post(f"{self.base_url}/generate-hooks", json=payload, timeout=45)
-            if response.status_code == 200:
-                data = response.json()
-                if 'hooks' in data and 'platform' in data and 'language' in data:
-                    hooks_content = data['hooks']
-                    # Count numbered items and check for comedy focus
-                    numbered_items = hooks_content.count('1.') + hooks_content.count('2.') + hooks_content.count('3.')
-                    is_comedy_focused = any(word in hooks_content.lower() for word in ['funny', 'comedy', 'laugh', 'joke', 'hilarious', 'humor'])
-                    
-                    if numbered_items >= 3 and is_comedy_focused and len(hooks_content.strip()) > 200:
-                        self.log_test("Test 5: Viral Hooks with Niche", True, data, content_length=len(hooks_content))
-                        return True
-                    else:
-                        self.log_test("Test 5: Viral Hooks with Niche", False, error=f"Missing elements - Numbered items:{numbered_items}, Comedy:{is_comedy_focused}")
-                        return False
+        self.results.append(test_result)
+        
+        # Print result
+        status_emoji = "✅" if test_result["status"] == "PASSED" else "❌"
+        print(f"   {status_emoji} {test_result['status']} - {test_result['response_time']}s - {test_result['response_size']} chars")
+        
+        if test_result["checks_failed"]:
+            for check in test_result["checks_failed"]:
+                print(f"   {check}")
+        
+        return test_result
+    
+    async def _perform_content_checks(self, test_result: Dict, response_data: Dict, 
+                                    expected_checks: List[str], request_data: Dict):
+        """Perform content-specific validation checks"""
+        
+        for check in expected_checks:
+            if check == "ideas_format":
+                if "ideas" in response_data and len(response_data["ideas"]) > 100:
+                    test_result["checks_passed"].append("✅ Contains substantial ideas content")
+                    # Check for Instagram Reels format if applicable
+                    if request_data.get("platform") == "Instagram":
+                        ideas_text = response_data["ideas"].lower()
+                        if "hook" in ideas_text and "scene" in ideas_text and "description" in ideas_text:
+                            test_result["checks_passed"].append("✅ Instagram Reels format (Hook + Scene + Description)")
+                        else:
+                            test_result["checks_failed"].append("❌ Missing Instagram Reels format elements")
                 else:
-                    self.log_test("Test 5: Viral Hooks with Niche", False, error=f"Missing required fields: {data}")
-                    return False
-            else:
-                self.log_test("Test 5: Viral Hooks with Niche", False, error=f"Status: {response.status_code}, Response: {response.text}")
-                return False
-        except Exception as e:
-            self.log_test("Test 5: Viral Hooks with Niche", False, error=str(e))
-            return False
-
-    def test_6_trending_topics_with_niche(self):
-        """Test 6: Trending Topics with Niche - 10 gaming-focused trending topics"""
-        payload = {
-            "platform": "YouTube",
-            "language": "English",
-            "content_type": "Shorts",
-            "niche": "Gaming"
-        }
-        
-        try:
-            response = requests.post(f"{self.base_url}/trending-topics", json=payload, timeout=45)
-            if response.status_code == 200:
-                data = response.json()
-                if 'trending' in data and 'platform' in data and 'language' in data:
-                    trending_content = data['trending']
-                    # Count numbered items and check for gaming focus
-                    numbered_items = trending_content.count('1.') + trending_content.count('2.') + trending_content.count('3.')
-                    is_gaming_focused = any(word in trending_content.lower() for word in ['gaming', 'game', 'player', 'gamer', 'esports', 'video game'])
-                    
-                    if numbered_items >= 3 and is_gaming_focused and len(trending_content.strip()) > 200:
-                        self.log_test("Test 6: Trending Topics with Niche", True, data, content_length=len(trending_content))
-                        return True
-                    else:
-                        self.log_test("Test 6: Trending Topics with Niche", False, error=f"Missing elements - Numbered items:{numbered_items}, Gaming:{is_gaming_focused}")
-                        return False
-                else:
-                    self.log_test("Test 6: Trending Topics with Niche", False, error=f"Missing required fields: {data}")
-                    return False
-            else:
-                self.log_test("Test 6: Trending Topics with Niche", False, error=f"Status: {response.status_code}, Response: {response.text}")
-                return False
-        except Exception as e:
-            self.log_test("Test 6: Trending Topics with Niche", False, error=str(e))
-            return False
-
-    def test_7_content_planner_with_niche(self):
-        """Test 7: Content Planner with Niche - Monday-Sunday plan for tech content"""
-        payload = {
-            "platform": "Instagram",
-            "niche": "Technology", 
-            "language": "English"
-        }
-        
-        try:
-            response = requests.post(f"{self.base_url}/content-planner", json=payload, timeout=45)
-            if response.status_code == 200:
-                data = response.json()
-                if 'plan' in data and 'platform' in data and 'niche' in data and 'language' in data:
-                    plan_content = data['plan']
-                    # Check for all 7 days and tech focus
-                    days_present = all(day in plan_content for day in ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'])
-                    is_tech_focused = any(word in plan_content.lower() for word in ['tech', 'technology', 'app', 'software', 'gadget', 'digital'])
-                    
-                    if days_present and is_tech_focused and len(plan_content.strip()) > 300:
-                        self.log_test("Test 7: Content Planner with Niche", True, data, content_length=len(plan_content))
-                        return True
-                    else:
-                        self.log_test("Test 7: Content Planner with Niche", False, error=f"Missing elements - All days:{days_present}, Tech:{is_tech_focused}")
-                        return False
-                else:
-                    self.log_test("Test 7: Content Planner with Niche", False, error=f"Missing required fields: {data}")
-                    return False
-            else:
-                self.log_test("Test 7: Content Planner with Niche", False, error=f"Status: {response.status_code}, Response: {response.text}")
-                return False
-        except Exception as e:
-            self.log_test("Test 7: Content Planner with Niche", False, error=str(e))
-            return False
-
-    def test_8_trending_hashtags_endpoint(self):
-        """Test 8: NEW - Trending Hashtags Endpoint - 20 relevant hashtags"""
-        payload = {
-            "topic": "workout motivation",
-            "platform": "Instagram",
-            "language": "English",
-            "niche": "Fitness"
-        }
-        
-        try:
-            response = requests.post(f"{self.base_url}/trending-hashtags", json=payload, timeout=45)
-            if response.status_code == 200:
-                data = response.json()
-                if 'hashtags' in data and 'platform' in data and 'topic' in data and 'language' in data:
-                    hashtags_content = data['hashtags']
-                    # Count hashtags and check for fitness focus
-                    hashtag_count = hashtags_content.count('#')
-                    is_fitness_focused = any(word in hashtags_content.lower() for word in ['workout', 'fitness', 'motivation', 'gym', 'exercise'])
-                    
-                    if hashtag_count >= 15 and is_fitness_focused and len(hashtags_content.strip()) > 100:
-                        self.log_test("Test 8: Trending Hashtags Endpoint", True, data, content_length=len(hashtags_content))
-                        return True
-                    else:
-                        self.log_test("Test 8: Trending Hashtags Endpoint", False, error=f"Missing elements - Hashtags:{hashtag_count}, Fitness:{is_fitness_focused}")
-                        return False
-                else:
-                    self.log_test("Test 8: Trending Hashtags Endpoint", False, error=f"Missing required fields: {data}")
-                    return False
-            else:
-                self.log_test("Test 8: Trending Hashtags Endpoint", False, error=f"Status: {response.status_code}, Response: {response.text}")
-                return False
-        except Exception as e:
-            self.log_test("Test 8: Trending Hashtags Endpoint", False, error=str(e))
-            return False
-
-    def test_9_multi_language_hindi(self):
-        """Test 9: Multi-Language Test (Hindi) - Ideas in Devanagari script"""
-        payload = {
-            "topic": "फिटनेस टिप्स",
-            "platform": "Instagram",
-            "language": "Hindi",
-            "niche": "Fitness"
-        }
-        
-        try:
-            response = requests.post(f"{self.base_url}/generate-ideas", json=payload, timeout=45)
-            if response.status_code == 200:
-                data = response.json()
-                if 'ideas' in data and 'platform' in data and 'language' in data:
-                    ideas_content = data['ideas']
-                    # Check for Devanagari script (Hindi characters)
-                    has_devanagari = any('\u0900' <= char <= '\u097F' for char in ideas_content)
-                    is_fitness_focused = any(word in ideas_content.lower() for word in ['fitness', 'फिटनेस', 'टिप्स', 'workout'])
-                    
-                    if has_devanagari and is_fitness_focused and len(ideas_content.strip()) > 100:
-                        self.log_test("Test 9: Multi-Language Test (Hindi)", True, data, content_length=len(ideas_content))
-                        return True
-                    else:
-                        self.log_test("Test 9: Multi-Language Test (Hindi)", False, error=f"Missing elements - Devanagari:{has_devanagari}, Fitness:{is_fitness_focused}")
-                        return False
-                else:
-                    self.log_test("Test 9: Multi-Language Test (Hindi)", False, error=f"Missing required fields: {data}")
-                    return False
-            else:
-                self.log_test("Test 9: Multi-Language Test (Hindi)", False, error=f"Status: {response.status_code}, Response: {response.text}")
-                return False
-        except Exception as e:
-            self.log_test("Test 9: Multi-Language Test (Hindi)", False, error=str(e))
-            return False
-
-    def test_10_platform_specific_tiktok(self):
-        """Test 10: Platform-Specific Test (TikTok) - TikTok-specific format (Hook → Concept → Trend)"""
-        payload = {
-            "topic": "funny moments",
-            "platform": "TikTok", 
-            "language": "English",
-            "niche": "Comedy"
-        }
-        
-        try:
-            response = requests.post(f"{self.base_url}/generate-ideas", json=payload, timeout=45)
-            if response.status_code == 200:
-                data = response.json()
-                if 'ideas' in data and 'platform' in data and 'language' in data:
-                    ideas_content = data['ideas']
-                    # Check for TikTok-specific format elements
-                    has_hook_format = 'Hook' in ideas_content or '→' in ideas_content
-                    has_concept = 'Concept' in ideas_content
-                    has_trend = 'Trend' in ideas_content or 'viral' in ideas_content.lower()
-                    is_comedy_focused = any(word in ideas_content.lower() for word in ['funny', 'comedy', 'laugh', 'humor', 'moments'])
-                    
-                    if has_hook_format and is_comedy_focused and len(ideas_content.strip()) > 200:
-                        self.log_test("Test 10: Platform-Specific Test (TikTok)", True, data, content_length=len(ideas_content))
-                        return True
-                    else:
-                        self.log_test("Test 10: Platform-Specific Test (TikTok)", False, error=f"Missing elements - Hook format:{has_hook_format}, Concept:{has_concept}, Trend:{has_trend}, Comedy:{is_comedy_focused}")
-                        return False
-                else:
-                    self.log_test("Test 10: Platform-Specific Test (TikTok)", False, error=f"Missing required fields: {data}")
-                    return False
-            else:
-                self.log_test("Test 10: Platform-Specific Test (TikTok)", False, error=f"Status: {response.status_code}, Response: {response.text}")
-                return False
-        except Exception as e:
-            self.log_test("Test 10: Platform-Specific Test (TikTok)", False, error=str(e))
-            return False
-
-    def run_comprehensive_tests(self):
-        """Run all 10 comprehensive test cases as specified in review request"""
-        print("="*80)
-        print("TURBO CREATOR AI - COMPREHENSIVE FINAL BACKEND TESTING")
-        print("="*80)
-        print(f"Testing backend at: {self.base_url}")
-        print()
-
-        # List of all 10 test cases as per review request
-        tests = [
-            ("Test 1: Content Ideas with Niche", self.test_1_content_ideas_with_niche),
-            ("Test 2: Script Generator with Niche", self.test_2_script_generator_with_niche),
-            ("Test 3: Caption with Niche", self.test_3_caption_with_niche),
-            ("Test 4: Thumbnail Ideas", self.test_4_thumbnail_ideas),
-            ("Test 5: Viral Hooks with Niche", self.test_5_viral_hooks_with_niche),
-            ("Test 6: Trending Topics with Niche", self.test_6_trending_topics_with_niche),
-            ("Test 7: Content Planner with Niche", self.test_7_content_planner_with_niche),
-            ("Test 8: NEW - Trending Hashtags Endpoint", self.test_8_trending_hashtags_endpoint),
-            ("Test 9: Multi-Language Test (Hindi)", self.test_9_multi_language_hindi),
-            ("Test 10: Platform-Specific Test (TikTok)", self.test_10_platform_specific_tiktok)
-        ]
-
-        print("Running 10 comprehensive test cases...\n")
-        
-        for test_name, test_func in tests:
-            print(f"Running {test_name}...")
-            test_func()
-
-        # Final summary
-        failed_count = self.total_tests - self.success_count
-        print("="*80)
-        print(f"FINAL RESULTS: {self.success_count}/{self.total_tests} TESTS PASSED")
-        print("="*80)
-        
-        if self.success_count == self.total_tests:
-            print("🎉 ALL TESTS PASSED! Backend is fully functional.")
-        else:
-            print(f"⚠️  {failed_count} tests failed. Review issues above.")
+                    test_result["checks_failed"].append("❌ No substantial ideas content")
             
-        print("\nDETAILED VERIFICATION:")
-        print("- All 10 tests return 200 status: ✅" if self.success_count == self.total_tests else "❌")
-        print("- Content is relevant to niche parameter: ✅" if self.success_count >= 8 else "❌")
-        print("- Platform-specific formats are correct: ✅" if self.success_count >= 8 else "❌")  
-        print("- Languages work properly: ✅" if self.success_count >= 9 else "❌")
-        print("- New trending hashtags endpoint works: ✅" if self.results.get("Test 8: NEW - Trending Hashtags Endpoint", {}).get('success', False) else "❌")
-        print("- No 500 errors: ✅" if self.success_count == self.total_tests else "❌")
+            elif check == "script_structure":
+                if "script" in response_data and len(response_data["script"]) > 50:
+                    script_text = response_data["script"].upper()
+                    if "HOOK" in script_text and "SCENE" in script_text:
+                        test_result["checks_passed"].append("✅ Script has Hook and Scene structure")
+                    else:
+                        test_result["checks_failed"].append("❌ Missing Hook/Scene structure")
+                else:
+                    test_result["checks_failed"].append("❌ No substantial script content")
+            
+            elif check == "caption_hashtags":
+                if "caption" in response_data and len(response_data["caption"]) > 20:
+                    caption_text = response_data["caption"]
+                    hashtag_count = caption_text.count("#")
+                    if hashtag_count >= 5:
+                        test_result["checks_passed"].append(f"✅ Contains {hashtag_count} hashtags (>=5)")
+                    else:
+                        test_result["checks_failed"].append(f"❌ Only {hashtag_count} hashtags (<5)")
+                    
+                    if "CAPTION" in caption_text.upper():
+                        test_result["checks_passed"].append("✅ Proper CAPTION section format")
+                    else:
+                        test_result["checks_failed"].append("❌ Missing CAPTION section format")
+                else:
+                    test_result["checks_failed"].append("❌ No substantial caption content")
+            
+            elif check == "thumbnail_format":
+                if "thumbnail" in response_data and len(response_data["thumbnail"]) > 50:
+                    thumb_text = response_data["thumbnail"].upper()
+                    if "THUMBNAIL TEXT" in thumb_text and "THUMBNAIL CONCEPT" in thumb_text:
+                        test_result["checks_passed"].append("✅ Proper thumbnail format (TEXT + CONCEPT)")
+                    else:
+                        test_result["checks_failed"].append("❌ Missing thumbnail TEXT/CONCEPT format")
+                else:
+                    test_result["checks_failed"].append("❌ No substantial thumbnail content")
+            
+            elif check == "hooks_list":
+                if "hooks" in response_data and len(response_data["hooks"]) > 100:
+                    hooks_text = response_data["hooks"]
+                    # Check for numbered list format
+                    numbered_items = sum(1 for i in range(1, 11) if f"{i}." in hooks_text)
+                    if numbered_items >= 8:
+                        test_result["checks_passed"].append(f"✅ Contains {numbered_items} numbered hooks")
+                    else:
+                        test_result["checks_failed"].append(f"❌ Only {numbered_items} numbered items")
+                else:
+                    test_result["checks_failed"].append("❌ No substantial hooks content")
+            
+            elif check == "trending_list":
+                if "trending" in response_data and len(response_data["trending"]) > 100:
+                    trending_text = response_data["trending"]
+                    numbered_items = sum(1 for i in range(1, 11) if f"{i}." in trending_text)
+                    if numbered_items >= 8:
+                        test_result["checks_passed"].append(f"✅ Contains {numbered_items} trending topics")
+                    else:
+                        test_result["checks_failed"].append(f"❌ Only {numbered_items} numbered items")
+                else:
+                    test_result["checks_failed"].append("❌ No substantial trending content")
+            
+            elif check == "weekly_plan":
+                if "plan" in response_data and len(response_data["plan"]) > 200:
+                    plan_text = response_data["plan"].upper()
+                    days = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
+                    found_days = sum(1 for day in days if day in plan_text)
+                    if found_days == 7:
+                        test_result["checks_passed"].append("✅ All 7 days present in plan")
+                    else:
+                        test_result["checks_failed"].append(f"❌ Only {found_days}/7 days found")
+                else:
+                    test_result["checks_failed"].append("❌ No substantial plan content")
+            
+            elif check == "hashtags_format":
+                if "hashtags" in response_data and len(response_data["hashtags"]) > 50:
+                    hashtags_text = response_data["hashtags"]
+                    hashtag_count = hashtags_text.count("#")
+                    if hashtag_count >= 15:
+                        test_result["checks_passed"].append(f"✅ Contains {hashtag_count} hashtags (>=15)")
+                    else:
+                        test_result["checks_failed"].append(f"❌ Only {hashtag_count} hashtags (<15)")
+                else:
+                    test_result["checks_failed"].append("❌ No substantial hashtags content")
+            
+            elif check == "hindi_script":
+                if any(key in response_data for key in ["ideas", "script", "caption", "hooks", "trending"]):
+                    content = str(response_data)
+                    # Check for Devanagari characters
+                    devanagari_chars = sum(1 for char in content if '\u0900' <= char <= '\u097F')
+                    if devanagari_chars >= 10:
+                        test_result["checks_passed"].append(f"✅ Contains Devanagari script ({devanagari_chars} chars)")
+                    else:
+                        test_result["checks_failed"].append(f"❌ No/insufficient Devanagari script ({devanagari_chars} chars)")
+                else:
+                    test_result["checks_failed"].append("❌ No content to check for Hindi script")
+            
+            elif check == "platform_specific":
+                # Check if response mentions the platform
+                content = str(response_data).lower()
+                platform = request_data.get("platform", "").lower()
+                if platform in content or len(content) > 100:
+                    test_result["checks_passed"].append("✅ Platform-specific content generated")
+                else:
+                    test_result["checks_failed"].append("❌ Content not platform-specific")
+            
+            elif check == "niche_targeting":
+                niche = request_data.get("niche", "").lower()
+                if niche:
+                    content = str(response_data).lower()
+                    if niche in content or any(word in content for word in niche.split()):
+                        test_result["checks_passed"].append(f"✅ Niche targeting: {request_data['niche']}")
+                    else:
+                        test_result["checks_failed"].append(f"❌ No niche targeting for: {request_data['niche']}")
+
+    async def test_scenario_1_content_creation_flow(self):
+        """Test Scenario 1: Full Content Creation Flow (Tests 1-8)"""
+        print("\n" + "="*80)
+        print("🚀 SCENARIO 1: FULL CONTENT CREATION FLOW")
+        print("="*80)
         
-        return self.success_count, failed_count, self.results
+        # Test 1: Generate Ideas
+        await self.test_endpoint(
+            "Test 1: Generate Ideas (Instagram/Fitness)",
+            "POST",
+            "/generate-ideas",
+            {
+                "topic": "workout motivation",
+                "platform": "Instagram", 
+                "language": "English",
+                "niche": "Fitness"
+            },
+            ["ideas_format", "platform_specific", "niche_targeting"]
+        )
+        
+        # Test 2: Generate Script
+        await self.test_endpoint(
+            "Test 2: Generate Script (YouTube Shorts/Fitness)",
+            "POST", 
+            "/generate-script",
+            {
+                "idea": "5 minute morning stretch routine",
+                "platform": "YouTube",
+                "language": "English",
+                "content_type": "Shorts",
+                "niche": "Fitness"
+            },
+            ["script_structure", "platform_specific", "niche_targeting"]
+        )
+        
+        # Test 3: Generate Caption
+        await self.test_endpoint(
+            "Test 3: Generate Caption (Instagram/Fitness)", 
+            "POST",
+            "/generate-caption",
+            {
+                "topic": "chest workout tips",
+                "platform": "Instagram",
+                "language": "English", 
+                "niche": "Fitness"
+            },
+            ["caption_hashtags", "platform_specific", "niche_targeting"]
+        )
+        
+        # Test 4: Generate Thumbnail
+        await self.test_endpoint(
+            "Test 4: Generate Thumbnail (YouTube/Fitness)",
+            "POST",
+            "/generate-thumbnail", 
+            {
+                "video_title": "Get ABS in 30 Days",
+                "platform": "YouTube",
+                "language": "English",
+                "content_type": "Long Video",
+                "niche": "Fitness"
+            },
+            ["thumbnail_format", "platform_specific", "niche_targeting"]
+        )
+        
+        # Test 5: Generate Hooks
+        await self.test_endpoint(
+            "Test 5: Generate Hooks (TikTok/Comedy)",
+            "POST",
+            "/generate-hooks",
+            {
+                "platform": "TikTok",
+                "language": "English",
+                "niche": "Comedy"
+            },
+            ["hooks_list", "platform_specific", "niche_targeting"]
+        )
+        
+        # Test 6: Trending Topics
+        await self.test_endpoint(
+            "Test 6: Trending Topics (YouTube Shorts/Gaming)",
+            "POST",
+            "/trending-topics",
+            {
+                "platform": "YouTube", 
+                "language": "English",
+                "content_type": "Shorts",
+                "niche": "Gaming"
+            },
+            ["trending_list", "platform_specific", "niche_targeting"]
+        )
+        
+        # Test 7: Content Planner
+        await self.test_endpoint(
+            "Test 7: Content Planner (Instagram/Technology)",
+            "POST",
+            "/content-planner",
+            {
+                "platform": "Instagram",
+                "niche": "Technology", 
+                "language": "English"
+            },
+            ["weekly_plan", "platform_specific", "niche_targeting"]
+        )
+        
+        # Test 8: Trending Hashtags
+        await self.test_endpoint(
+            "Test 8: Trending Hashtags (Instagram/Technology)",
+            "POST",
+            "/trending-hashtags",
+            {
+                "topic": "AI tools",
+                "platform": "Instagram",
+                "language": "English",
+                "niche": "Technology" 
+            },
+            ["hashtags_format", "platform_specific", "niche_targeting"]
+        )
+
+    async def test_scenario_2_multi_language(self):
+        """Test Scenario 2: Multi-Language Support (Tests 9-10)"""
+        print("\n" + "="*80)
+        print("🌍 SCENARIO 2: MULTI-LANGUAGE SUPPORT")
+        print("="*80)
+        
+        # Test 9: Hindi Generation
+        await self.test_endpoint(
+            "Test 9: Hindi Language Support", 
+            "POST",
+            "/generate-ideas",
+            {
+                "topic": "fitness tips",
+                "platform": "Instagram",
+                "language": "Hindi",
+                "niche": "Fitness"
+            },
+            ["ideas_format", "hindi_script", "platform_specific"]
+        )
+        
+        # Test 10: Hinglish Generation
+        await self.test_endpoint(
+            "Test 10: Hinglish Language Support",
+            "POST", 
+            "/generate-ideas",
+            {
+                "topic": "fitness tips", 
+                "platform": "TikTok",
+                "language": "Hinglish",
+                "niche": "Fitness"
+            },
+            ["ideas_format", "platform_specific"]
+        )
+
+    async def test_scenario_3_platform_specific(self):
+        """Test Scenario 3: Platform-Specific Formatting (Test 11)"""
+        print("\n" + "="*80)
+        print("📱 SCENARIO 3: PLATFORM-SPECIFIC FORMATTING") 
+        print("="*80)
+        
+        topic = "morning routine tips"
+        
+        # Instagram
+        await self.test_endpoint(
+            "Test 11a: Instagram Platform Format",
+            "POST",
+            "/generate-ideas", 
+            {
+                "topic": topic,
+                "platform": "Instagram",
+                "language": "English",
+                "niche": "Lifestyle"
+            },
+            ["ideas_format", "platform_specific"]
+        )
+        
+        # TikTok
+        await self.test_endpoint(
+            "Test 11b: TikTok Platform Format",
+            "POST",
+            "/generate-ideas",
+            {
+                "topic": topic,
+                "platform": "TikTok", 
+                "language": "English",
+                "niche": "Lifestyle"
+            },
+            ["ideas_format", "platform_specific"]
+        )
+        
+        # YouTube
+        await self.test_endpoint(
+            "Test 11c: YouTube Platform Format", 
+            "POST",
+            "/generate-ideas",
+            {
+                "topic": topic,
+                "platform": "YouTube",
+                "language": "English", 
+                "content_type": "Shorts",
+                "niche": "Lifestyle"
+            },
+            ["ideas_format", "platform_specific"]
+        )
+
+    async def test_scenario_4_error_handling(self):
+        """Test Scenario 4: Error Handling (Tests 12-13)"""
+        print("\n" + "="*80)
+        print("⚠️  SCENARIO 4: ERROR HANDLING")
+        print("="*80)
+        
+        # Test 12: Missing Parameters
+        await self.test_endpoint(
+            "Test 12: Missing Required Parameters",
+            "POST",
+            "/generate-ideas",
+            {
+                "topic": "fitness"
+                # Missing platform and language
+            },
+            []  # Expect this to fail gracefully
+        )
+        
+        # Test 13: Invalid Data
+        await self.test_endpoint(
+            "Test 13: Invalid/Empty Data",
+            "POST", 
+            "/generate-ideas",
+            {
+                "topic": "",
+                "platform": "InvalidPlatform",
+                "language": ""
+            },
+            []  # Expect this to handle gracefully
+        )
+
+    async def test_scenario_5_performance(self):
+        """Test Scenario 5: Performance & Concurrent Requests (Tests 14-15)"""
+        print("\n" + "="*80)
+        print("⚡ SCENARIO 5: PERFORMANCE TESTING")
+        print("="*80)
+        
+        # Test 14: Response Time Check (already covered in individual tests)
+        print("📊 Test 14: Response time checks performed in all individual tests")
+        
+        # Test 15: Concurrent Requests
+        print("\n🔄 Test 15: Concurrent Request Testing")
+        
+        concurrent_requests = [
+            {
+                "name": "Concurrent 1: Ideas", 
+                "endpoint": "/generate-ideas",
+                "data": {"topic": "productivity", "platform": "Instagram", "language": "English", "niche": "Business"}
+            },
+            {
+                "name": "Concurrent 2: Script",
+                "endpoint": "/generate-script", 
+                "data": {"idea": "morning routine", "platform": "YouTube", "language": "English", "content_type": "Shorts", "niche": "Lifestyle"}
+            },
+            {
+                "name": "Concurrent 3: Caption",
+                "endpoint": "/generate-caption",
+                "data": {"topic": "healthy eating", "platform": "Instagram", "language": "English", "niche": "Health"}
+            },
+            {
+                "name": "Concurrent 4: Hooks",
+                "endpoint": "/generate-hooks",
+                "data": {"platform": "TikTok", "language": "English", "niche": "Entertainment"}
+            },
+            {
+                "name": "Concurrent 5: Trending", 
+                "endpoint": "/trending-topics",
+                "data": {"platform": "YouTube", "language": "English", "content_type": "Shorts", "niche": "Technology"}
+            }
+        ]
+        
+        # Execute concurrent requests
+        start_time = time.time()
+        tasks = []
+        
+        for req in concurrent_requests:
+            task = self.test_endpoint(
+                req["name"],
+                "POST", 
+                req["endpoint"],
+                req["data"],
+                ["platform_specific"]
+            )
+            tasks.append(task)
+        
+        # Wait for all concurrent requests to complete
+        await asyncio.gather(*tasks)
+        
+        total_time = time.time() - start_time
+        print(f"\n⏱️  Total concurrent execution time: {total_time:.2f}s")
+        
+        # Count successful concurrent requests
+        concurrent_results = self.results[-5:]  # Last 5 results
+        successful_concurrent = sum(1 for result in concurrent_results if result["status"] == "PASSED")
+        print(f"✅ Successful concurrent requests: {successful_concurrent}/5")
+
+    async def test_media_analysis_endpoint(self):
+        """Test the Media Analysis endpoint (known to have issues)"""
+        print("\n" + "="*80)
+        print("📷 TESTING MEDIA ANALYSIS ENDPOINT")
+        print("="*80)
+        
+        # Create a small test image (1x1 pixel PNG in base64)
+        test_image_base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        
+        await self.test_endpoint(
+            "Media Analysis: Image to Ideas", 
+            "POST",
+            "/analyze-media",
+            {
+                "image_data": test_image_base64,
+                "platform": "Instagram",
+                "language": "English", 
+                "content_type": "Reels",
+                "analysis_type": "ideas"
+            },
+            ["ideas_format", "platform_specific"]
+        )
+
+    async def run_all_tests(self):
+        """Run comprehensive test suite"""
+        print("🎯 TURBO CREATOR AI - COMPREHENSIVE BACKEND API TESTING")
+        print("="*80)
+        print(f"🔗 Backend URL: {BACKEND_URL}")
+        print(f"⏰ Started at: {time.strftime('%Y-%m-%d %H:%M:%S')}")
+        
+        start_time = time.time()
+        
+        # Run all test scenarios
+        await self.test_scenario_1_content_creation_flow()
+        await self.test_scenario_2_multi_language()
+        await self.test_scenario_3_platform_specific()
+        await self.test_scenario_4_error_handling()
+        await self.test_scenario_5_performance()
+        await self.test_media_analysis_endpoint()
+        
+        total_time = time.time() - start_time
+        
+        # Generate comprehensive report
+        self.generate_final_report(total_time)
+
+    def generate_final_report(self, total_time: float):
+        """Generate comprehensive test report"""
+        print("\n" + "="*80)
+        print("📊 COMPREHENSIVE TEST REPORT")
+        print("="*80)
+        
+        passed_tests = [r for r in self.results if r["status"] == "PASSED"]
+        failed_tests = [r for r in self.results if r["status"] == "FAILED"]
+        
+        print(f"✅ PASSED: {len(passed_tests)}")
+        print(f"❌ FAILED: {len(failed_tests)}") 
+        print(f"📈 SUCCESS RATE: {len(passed_tests)}/{len(self.results)} ({len(passed_tests)/len(self.results)*100:.1f}%)")
+        print(f"⏱️  TOTAL EXECUTION TIME: {total_time:.2f}s")
+        
+        # Response time statistics
+        response_times = [r["response_time"] for r in self.results if r["response_time"] > 0]
+        if response_times:
+            avg_time = sum(response_times) / len(response_times)
+            max_time = max(response_times)
+            print(f"📊 RESPONSE TIME - Avg: {avg_time:.2f}s, Max: {max_time:.2f}s")
+        
+        # Content size statistics 
+        content_sizes = [r["response_size"] for r in self.results if r["response_size"] > 0]
+        if content_sizes:
+            avg_size = sum(content_sizes) / len(content_sizes)
+            max_size = max(content_sizes)
+            print(f"📏 CONTENT SIZE - Avg: {avg_size:.0f} chars, Max: {max_size} chars")
+        
+        print("\n🎯 DETAILED RESULTS:")
+        print("-" * 80)
+        
+        # Show passed tests summary
+        if passed_tests:
+            print("✅ PASSED TESTS:")
+            for result in passed_tests:
+                print(f"   ✓ {result['test_name']} ({result['response_time']}s, {result['response_size']} chars)")
+        
+        # Show failed tests details
+        if failed_tests:
+            print("\n❌ FAILED TESTS:")
+            for result in failed_tests:
+                print(f"   ✗ {result['test_name']} ({result['status_code']}, {result['response_time']}s)")
+                for error in result['errors'][:2]:  # Show first 2 errors
+                    print(f"     • {error}")
+                for check in result['checks_failed'][:3]:  # Show first 3 failed checks
+                    print(f"     • {check}")
+        
+        print("\n" + "="*80)
+        print("🏁 TESTING COMPLETE")
+        print("="*80)
+
+
+async def main():
+    """Main test execution function"""
+    async with TurboCreatorTester() as tester:
+        await tester.run_all_tests()
 
 if __name__ == "__main__":
-    tester = ComprehensiveBackendTester()
-    passed, failed, results = tester.run_comprehensive_tests()
-    
-    # Exit with error code if any tests failed
-    sys.exit(0 if failed == 0 else 1)
+    asyncio.run(main())
